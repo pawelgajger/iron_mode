@@ -1,18 +1,70 @@
 <!DOCTYPE html>
 <html lang="pl">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ff4500">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="IRON MODE">
+    <link rel="apple-touch-icon"
+        href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230a0a0a'/%3E%3Ctext x='90' y='125' font-size='110' text-anchor='middle'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
     <title>IRON MODE - Retro Edition</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
             --primary: #ff4500;
-            --primary-grad: linear-gradient(135deg, #ff4500, #ff0000);
+            --primary-grad: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            --primary-dark: #ff0000;
             --bg: #0a0a0a;
             --card: #161616;
+            --card2: #1d1d1d;
             --text: #ffffff;
             --border: #2a2a2a;
+            --muted: #888;
+            --gold: #ffaa00;
+        }
+
+        /* Motyw jasny */
+        body.light {
+            --bg: #f4f4f5;
+            --card: #ffffff;
+            --card2: #f0f0f2;
+            --text: #1a1a1a;
+            --border: #e0e0e0;
+            --muted: #777;
+        }
+
+        /* Akcenty kolorystyczne */
+        body.accent-orange {
+            --primary: #ff4500;
+            --primary-dark: #ff0000;
+        }
+
+        body.accent-blue {
+            --primary: #00a8ff;
+            --primary-dark: #0066ff;
+        }
+
+        body.accent-green {
+            --primary: #00d46a;
+            --primary-dark: #00a050;
+        }
+
+        body.accent-purple {
+            --primary: #a060ff;
+            --primary-dark: #6a00ff;
+        }
+
+        body.accent-pink {
+            --primary: #ff2d78;
+            --primary-dark: #d6005a;
+        }
+
+        * {
+            box-sizing: border-box;
         }
 
         body {
@@ -39,7 +91,12 @@
             padding: 10px 0 20px;
         }
 
-        h1 { margin: 0; font-size: 22px; letter-spacing: 1px; color: var(--primary); }
+        h1 {
+            margin: 0;
+            font-size: 22px;
+            letter-spacing: 1px;
+            color: var(--primary);
+        }
 
         .weekly-badge {
             background: var(--primary);
@@ -56,7 +113,7 @@
             padding: 20px;
             margin-bottom: 15px;
             border: 1px solid var(--border);
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
         }
 
         .input-grid {
@@ -65,20 +122,31 @@
             gap: 12px;
         }
 
-        label { display: block; font-size: 10px; color: #888; margin-bottom: 4px; text-transform: uppercase; font-weight: bold; }
+        label {
+            display: block;
+            font-size: 10px;
+            color: var(--muted);
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
 
         input::-webkit-outer-spin-button,
         input::-webkit-inner-spin-button {
             -webkit-appearance: none;
             margin: 0;
         }
-        input[type=number] { -moz-appearance: textfield; }
 
-        input {
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        input,
+        select {
             width: 100%;
             box-sizing: border-box;
-            background: #222;
-            border: 1px solid #333;
+            background: var(--card2);
+            border: 1px solid var(--border);
             color: #fff;
             padding: 12px;
             border-radius: 10px;
@@ -87,13 +155,56 @@
             transition: border-color 0.3s;
         }
 
-        /* Stylizacja kalendarza */
+        select {
+            cursor: pointer;
+        }
+
         input[type="date"]::-webkit-calendar-picker-indicator {
             filter: invert(1);
             cursor: pointer;
         }
 
-        input:focus { border-color: var(--primary); outline: none; }
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        /* Wybór aktywności - przyciski */
+        .activity-picker {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+
+        .activity-btn {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 12px 4px;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .activity-btn .ico {
+            font-size: 22px;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .activity-btn.active {
+            background: var(--primary-grad);
+            border-color: var(--primary);
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 69, 0, 0.4);
+        }
 
         .btn-main {
             width: 100%;
@@ -108,9 +219,31 @@
             letter-spacing: 1px;
             box-shadow: 0 4px 15px rgba(255, 69, 0, 0.3);
             transition: transform 0.1s;
+            font-size: 15px;
         }
 
-        .btn-main:active { transform: scale(0.98); }
+        .btn-main:active {
+            transform: scale(0.98);
+        }
+
+        .btn-ghost {
+            flex: 1;
+            padding: 12px;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .btn-ghost:hover {
+            border-color: var(--primary);
+            color: #fff;
+        }
 
         .results-grid {
             display: grid;
@@ -127,16 +260,85 @@
             border: 1px solid var(--border);
         }
 
-        .val { font-size: 32px; font-weight: 800; color: var(--primary); }
-        .val-sm { font-size: 14px; font-weight: 600; margin: 5px 0; color: #ddd; }
-        
+        .val {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        .val-sm {
+            font-size: 14px;
+            font-weight: 600;
+            margin: 5px 0;
+            color: #ddd;
+        }
+
         #rank-display {
             text-align: center;
             font-size: 12px;
-            color: #ffaa00;
+            color: var(--gold);
             margin-bottom: 10px;
             font-weight: bold;
             text-transform: uppercase;
+        }
+
+        /* Statystyki */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .stat-box {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px 8px;
+            text-align: center;
+        }
+
+        .stat-box .big {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--gold);
+        }
+
+        .stat-box .lbl {
+            font-size: 9px;
+            color: #777;
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+
+        /* Cel tygodniowy - pasek postępu */
+        .goal-wrap {
+            margin-bottom: 15px;
+        }
+
+        .goal-bar-bg {
+            background: var(--card2);
+            border-radius: 20px;
+            height: 14px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .goal-bar-fill {
+            height: 100%;
+            background: var(--primary-grad);
+            width: 0%;
+            transition: width 0.8s ease;
+            border-radius: 20px;
+        }
+
+        .goal-edit {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 11px;
+            text-decoration: underline;
         }
 
         .history-item {
@@ -144,19 +346,27 @@
             justify-content: space-between;
             align-items: center;
             padding: 12px 0;
-            border-bottom: 1px solid #222;
+            border-bottom: 1px solid var(--border);
         }
 
-        .history-item:last-child { border: 0; }
-        
+        .history-item:last-child {
+            border: 0;
+        }
+
+        .history-icon {
+            font-size: 20px;
+            margin-right: 10px;
+        }
+
         .action-btns {
             display: flex;
             align-items: center;
             gap: 8px;
         }
 
-        .del-btn, .edit-btn {
-            background: #222;
+        .del-btn,
+        .edit-btn {
+            background: var(--card2);
             border: none;
             color: #666;
             width: 28px;
@@ -170,261 +380,1882 @@
             transition: color 0.2s;
         }
 
-        .edit-btn:hover { color: #aaa; }
-        .del-btn:hover { color: #ff4500; }
+        .edit-btn:hover {
+            color: var(--muted);
+        }
 
-        h3 { font-size: 14px; margin-top: 0; color: #888; text-transform: uppercase; }
+        .del-btn:hover {
+            color: #ff4500;
+        }
+
+        h3 {
+            font-size: 14px;
+            margin-top: 0;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .field-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .data-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-weight: bold;
+            font-size: 13px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transition: opacity 0.3s, transform 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(-6px);
+        }
+
+        .breakdown-pill {
+            display: inline-block;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 4px 10px;
+            font-size: 11px;
+            color: var(--muted);
+            margin: 3px 3px 0 0;
+        }
+
+        /* Modal edycji */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            padding: 15px;
+        }
+
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal h3 {
+            margin-top: 0;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        /* Przyciski zakresu wykresu */
+        .range-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .range-tab {
+            flex: 1;
+            padding: 7px;
+            font-size: 11px;
+            font-weight: bold;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 8px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+
+        .range-tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        /* Odznaki */
+        .badges-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .badge {
+            text-align: center;
+            padding: 10px 4px;
+            border-radius: 12px;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            opacity: 0.35;
+            filter: grayscale(1);
+            transition: all 0.3s;
+        }
+
+        .badge.earned {
+            opacity: 1;
+            filter: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 12px rgba(255, 170, 0, 0.25);
+        }
+
+        .badge .b-ico {
+            font-size: 26px;
+        }
+
+        .badge .b-name {
+            font-size: 8px;
+            color: var(--muted);
+            text-transform: uppercase;
+            font-weight: bold;
+            margin-top: 3px;
+            line-height: 1.2;
+        }
+
+        /* Szablony / szybkie dodawanie */
+        .templates-row {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .template-chip {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .template-chip:hover {
+            border-color: var(--primary);
+        }
+
+        .template-chip .tpl-del {
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .warn-text {
+            color: var(--gold);
+            font-size: 11px;
+            margin: -8px 0 12px;
+            display: none;
+        }
+
+        /* Wybór akcentu */
+        .accent-dots {
+            display: flex;
+            gap: 10px;
+        }
+
+        .accent-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.15s;
+        }
+
+        .accent-dot:hover {
+            transform: scale(1.15);
+        }
+
+        .accent-dot.sel {
+            border-color: var(--text);
+        }
     </style>
 </head>
+
 <body>
 
-<div class="app">
-    <header>
-        <h1>🔥 IRON MODE</h1>
-        <div id="weekly-status" class="weekly-badge">0 / 7000 kcal</div>
-    </header>
-
-    <div id="rank-display">Ranga: IRON NOOB 🛡️</div>
-
-    <section class="panel main-card">
-        <label>📅 Data treningu</label>
-        <input id="workout-date" type="date">
-
-        <div class="input-grid">
-            <div class="field">
-                <label>⚖️ Twoja Waga (kg)</label>
-                <input id="weight" type="number" step="0.1">
+    <div class="app">
+        <header>
+            <h1>🔥 IRON MODE</h1>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <div id="weekly-status" class="weekly-badge">0 / 7000 kcal</div>
+                <button onclick="openSettings()"
+                    style="background:var(--card2); border:1px solid var(--border); color:var(--text); width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:16px;">⚙️</button>
             </div>
-            <div class="field">
-                <label>⏱️ Czas (min)</label>
-                <input id="time" type="number" placeholder="60">
+        </header>
+
+        <div id="rank-display">Ranga: IRON NOOB 🛡️</div>
+
+        <!-- CEL TYGODNIOWY -->
+        <section class="main-card goal-wrap">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0;">🎯 Cel tygodniowy</h3>
+                <button class="goal-edit" onclick="editGoal()">zmień cel</button>
             </div>
-            <div class="field">
-                <label>🚶 Prędkość (km/h)</label>
-                <input id="speed" type="number" step="0.1" value="4.5">
+            <div class="goal-bar-bg">
+                <div id="goal-fill" class="goal-bar-fill"></div>
             </div>
-            <div class="field">
-                <label>⛰️ Nachylenie (%)</label>
-                <input id="incline" type="number" value="15">
-            </div>
-        </div>
-        
-        <label>❤️ Średnie tętno (HR)</label>
-        <input id="hr" type="number" placeholder="np. 125">
+            <div id="goal-text" style="font-size:11px; color:#777; margin-top:6px;">0 / 7000 kcal</div>
+        </section>
 
-        <button class="btn-main" onclick="calculate()">DODAJ TRENING 🔥</button>
-    </section>
-
-    <section class="results-grid">
-        <div class="res-card">
-            <small>SPALONE</small>
-            <div id="calories" class="val">0</div>
-            <small>kcal</small>
-        </div>
-        <div class="res-card">
-            <small>STREFA</small>
-            <div id="zone" class="val-sm">—</div>
-            <small id="epoc">Afterburn: +0</small>
-        </div>
-    </section>
-
-    <section class="chart-section main-card">
-        <h3>📈 Ostatnie 7 dni</h3>
-        <canvas id="chart"></canvas>
-    </section>
-
-    <section class="history-section main-card">
-        <h3>📜 Historia aktywności</h3>
-        <div id="history-list"></div>
-    </section>
-</div>
-
-<script>
-    const STORAGE_KEY = 'ironHistory';
-    const WEIGHT_KEY = 'ironWeight';
-    let myChart;
-
-    window.onload = initApp;
-
-    function initApp() {
-        // Ustawienie dzisiejszej daty jako domyślnej
-        const today = new Date().toISOString().split('T')[0];
-        document.getElementById('workout-date').value = today;
-        
-        document.getElementById('weight').value = localStorage.getItem(WEIGHT_KEY) || 110;
-        updateUI();
-    }
-
-    function getHistory() {
-        let history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        // Sortowanie po dacie (od najnowszych)
-        return history.sort((a, b) => new Date(b.date) - new Date(a.date));
-    }
-
-    function calculate() {
-        const w = +document.getElementById('weight').value;
-        const t = +document.getElementById('time').value;
-        const s = +document.getElementById('speed').value;
-        const i = +document.getElementById('incline').value;
-        const hr = +document.getElementById('hr').value;
-        const selectedDate = document.getElementById('workout-date').value;
-
-        if (!w || !t || !selectedDate) return alert("Wypełnij wagę, czas i datę!");
-
-        localStorage.setItem(WEIGHT_KEY, w);
-
-        const MET = s + (i * 0.27);
-        let kcal = ((MET * 3.5 * w) / 200) * t;
-        
-        if (hr >= 145) kcal *= 1.15;
-        else if (hr >= 120) kcal *= 1.05;
-
-        const epoc = kcal * (hr > 130 ? 0.1 : 0.05);
-        const total = Math.round(kcal + epoc);
-
-        const history = getHistory();
-        // Zapisujemy z datą wybraną przez użytkownika (ustawiamy czas na aktualny, aby zachować kolejność w obrębie dnia)
-        const timestamp = new Date(selectedDate);
-        const now = new Date();
-        timestamp.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
-
-        history.push({ 
-            id: Date.now(), 
-            calories: total, 
-            date: timestamp.toISOString(), 
-            hr: hr 
-        });
-        
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-
-        animateValue("calories", 0, total, 1000);
-        document.getElementById('epoc').innerText = `Afterburn: +${Math.round(epoc)} kcal`;
-        document.getElementById('zone').innerText = getHRZone(hr);
-
-        updateUI();
-    }
-
-    function getHRZone(hr) {
-        if (!hr || hr < 100) return 'Regeneracja 🧘';
-        if (hr < 125) return 'Fat Burn 🔥';
-        if (hr < 145) return 'Cardio 💪';
-        return 'Extreme ⚠️';
-    }
-
-    function updateUI() {
-        renderHistory();
-        updateWeeklyStatus();
-        updateChart();
-    }
-
-    function updateWeeklyStatus() {
-        const history = getHistory();
-        const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-        const total = history
-            .filter(e => new Date(e.date).getTime() > weekAgo)
-            .reduce((sum, e) => sum + e.calories, 0);
-
-        document.getElementById('weekly-status').innerText = `${total} / 7000 kcal`;
-        
-        let rank = "IRON NOOB 🛡️";
-        if (total > 1500) rank = "IRON WARRIOR ⚔️";
-        if (total > 4000) rank = "IRON BEAST 👹";
-        if (total >= 7000) rank = "IRON GOD ⚡";
-        document.getElementById('rank-display').innerText = `Ranga: ${rank}`;
-    }
-
-    function renderHistory() {
-        const list = document.getElementById('history-list');
-        const history = getHistory().slice(0, 5);
-
-        list.innerHTML = history.map(e => `
-            <div class="history-item">
-                <div>
-                    <div style="font-size: 13px; font-weight: bold;">${new Date(e.date).toLocaleDateString()}</div>
-                    <div style="font-size: 11px; color: #555;">${getHRZone(e.hr)}</div>
+        <!-- STATYSTYKI -->
+        <section class="main-card">
+            <h3>📊 Statystyki</h3>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div id="stat-streak" class="big">0</div>
+                    <div class="lbl">🔥 Streak (dni)</div>
                 </div>
-                <div class="action-btns">
-                    <span style="color: var(--primary); font-weight: bold; margin-right: 10px;">${e.calories} kcal</span>
-                    <button class="edit-btn" onclick="editEntry(${e.id})" title="Edytuj">✏️</button>
-                    <button class="del-btn" onclick="deleteEntry(${e.id})" title="Usuń">✕</button>
+                <div class="stat-box">
+                    <div id="stat-total" class="big">0</div>
+                    <div class="lbl">Treningi razem</div>
+                </div>
+                <div class="stat-box">
+                    <div id="stat-dist" class="big">0</div>
+                    <div class="lbl">🛣️ Dystans (km)</div>
                 </div>
             </div>
-        `).join('');
-    }
+        </section>
 
-    function deleteEntry(id) {
-        if(!confirm("Na pewno usunąć ten trening?")) return;
-        let history = getHistory().filter(e => e.id !== id);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-        updateUI();
-    }
+        <!-- REKORDY OSOBISTE -->
+        <section class="main-card">
+            <h3>🏆 Rekordy osobiste</h3>
+            <div id="records-list"></div>
+        </section>
 
-    function editEntry(id) {
-        let history = getHistory();
-        const entry = history.find(e => e.id === id);
-        if (!entry) return;
+        <!-- ODZNAKI -->
+        <section class="main-card">
+            <h3>🎖️ Odznaki</h3>
+            <div id="badges-grid" class="badges-grid"></div>
+        </section>
 
-        const newVal = prompt("Wpisz nową wartość spalonej energii (kcal):", entry.calories);
-        
-        if (newVal !== null && newVal !== "" && !isNaN(newVal)) {
-            entry.calories = parseInt(newVal);
+        <!-- FORMULARZ -->
+        <section class="panel main-card">
+            <!-- Szybkie dodawanie / szablony -->
+            <div id="templates-area"></div>
+
+            <label>Typ aktywności</label>
+            <div id="activity-picker" class="activity-picker"></div>
+
+            <label>📅 Data treningu</label>
+            <input id="workout-date" type="date">
+
+            <div class="input-grid">
+                <div class="field">
+                    <label>⚖️ Twoja Waga (kg)</label>
+                    <input id="weight" type="number" step="0.1" oninput="validateInputs()">
+                </div>
+                <div class="field">
+                    <label>⏱️ Czas (min)</label>
+                    <input id="time" type="number" placeholder="60" oninput="validateInputs()">
+                </div>
+            </div>
+
+            <!-- Pola dynamiczne per aktywność -->
+            <div id="dynamic-fields"></div>
+
+            <label>❤️ Średnie tętno (HR) <span style="color:var(--muted);">— opcjonalne</span></label>
+            <input id="hr" type="number" placeholder="np. 125" oninput="validateInputs()">
+
+            <div id="validation-warning" class="warn-text"></div>
+
+            <button id="submit-btn" class="btn-main" onclick="calculate()">DODAJ TRENING 🔥</button>
+            <button class="btn-ghost" style="width:100%; margin-top:10px;" onclick="saveTemplate()">⭐ Zapisz jako
+                szablon</button>
+        </section>
+
+        <section class="results-grid">
+            <div class="res-card">
+                <small>SPALONE</small>
+                <div id="calories" class="val">0</div>
+                <small>kcal</small>
+            </div>
+            <div class="res-card">
+                <small>STREFA</small>
+                <div id="zone" class="val-sm">—</div>
+                <small id="epoc">Afterburn: +0</small>
+            </div>
+        </section>
+
+        <section class="chart-section main-card">
+            <h3 id="chart-title">📈 Ostatnie 7 dni</h3>
+            <div class="range-tabs">
+                <button class="range-tab active" data-range="7" onclick="setRange(7, this)">7 dni</button>
+                <button class="range-tab" data-range="30" onclick="setRange(30, this)">30 dni</button>
+                <button class="range-tab" data-range="365" onclick="setRange(365, this)">Rok</button>
+            </div>
+            <canvas id="chart"></canvas>
+        </section>
+
+        <section class="chart-section main-card">
+            <h3>🥧 Podział wg aktywności</h3>
+            <canvas id="pie-chart"></canvas>
+        </section>
+
+        <section class="chart-section main-card">
+            <h3>⚖️ Trend wagi</h3>
+            <canvas id="weight-chart"></canvas>
+        </section>
+
+        <section class="history-section main-card">
+            <h3>📜 Historia aktywności</h3>
+            <div id="history-list"></div>
+        </section>
+
+        <!-- SYNCHRONIZACJA W CHMURZE -->
+        <section class="main-card" id="cloud-section">
+            <h3>☁️ Synchronizacja w chmurze</h3>
+            <div id="cloud-not-configured" style="font-size:12px; color:var(--muted);">
+                <p style="margin-top:0;">Aby synchronizować dane między telefonem a laptopem, połącz aplikację z
+                    darmowym kontem Supabase. Instrukcja jest w pliku — wystarczy wkleić 2 klucze na początku skryptu.
+                </p>
+                <p style="color:var(--gold); margin-bottom:0;">⚠️ Klucze nie są jeszcze wpisane.</p>
+            </div>
+
+            <div id="cloud-logged-out" class="hidden">
+                <p style="font-size:12px; color:var(--muted); margin-top:0;">Zaloguj się, aby Twoje treningi
+                    synchronizowały się automatycznie na wszystkich urządzeniach.</p>
+                <label>📧 E-mail</label>
+                <input id="cloud-email" type="email" placeholder="twoj@email.com">
+                <label>🔒 Hasło</label>
+                <input id="cloud-pass" type="password" placeholder="min. 6 znaków">
+                <div class="data-btns">
+                    <button class="btn-ghost" onclick="cloudSignUp()">Załóż konto</button>
+                    <button class="btn-main" style="flex:1;" onclick="cloudSignIn()">Zaloguj</button>
+                </div>
+            </div>
+
+            <div id="cloud-logged-in" class="hidden">
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
+                    <div>
+                        <div style="font-size:13px; font-weight:bold;">🟢 Połączono</div>
+                        <div id="cloud-user-email" style="font-size:11px; color:var(--muted);"></div>
+                    </div>
+                    <button class="btn-ghost" style="flex:0; padding:8px 14px;"
+                        onclick="cloudSignOut()">Wyloguj</button>
+                </div>
+                <div class="data-btns">
+                    <button class="btn-ghost" onclick="cloudPush()">⬆️ Wyślij do chmury</button>
+                    <button class="btn-ghost" onclick="cloudPull()">⬇️ Pobierz z chmury</button>
+                </div>
+                <div id="cloud-sync-status"
+                    style="font-size:11px; color:var(--muted); margin-top:8px; text-align:center;"></div>
+            </div>
+        </section>
+
+        <!-- IMPORT / EKSPORT -->
+        <section class="main-card">
+            <h3>💾 Kopia danych</h3>
+            <div class="data-btns" style="margin-bottom:10px;">
+                <button class="btn-ghost" onclick="exportJSON()">⬇️ Eksport JSON</button>
+                <button class="btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Import
+                    JSON</button>
+            </div>
+            <div class="data-btns" style="margin-bottom:10px;">
+                <button class="btn-ghost" onclick="exportCSV()">📊 Eksport CSV</button>
+                <button class="btn-ghost" onclick="document.getElementById('import-csv').click()">📥 Import CSV</button>
+            </div>
+            <div class="data-btns">
+                <button class="btn-ghost" onclick="linkAutoSave()">🔗 Auto-zapis do pliku</button>
+                <button class="btn-ghost" id="autosave-status" disabled style="opacity:.7;">⚪ Niepołączony</button>
+            </div>
+            <input id="import-file" type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+            <input id="import-csv" type="file" accept=".csv" class="hidden" onchange="importCSV(event)">
+        </section>
+
+        <!-- EKSPORT SPORTOWY (Strava/Garmin) -->
+        <section class="main-card">
+            <h3>🛰️ Eksport sportowy</h3>
+            <p style="font-size:11px; color:#666; margin-top:0;">Pliki zgodne ze Strava / Garmin Connect. Wybierz
+                trening z historii poniżej (przycisk 📤 przy wpisie).</p>
+            <div style="font-size:11px; color:#555;">GPX = trasa • TCX = czas, tętno, kalorie</div>
+        </section>
+    </div>
+
+    <!-- Kontener na modale (edycja wpisu / ustawienia) -->
+    <div id="modal-root"></div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        /* ═══════════════════════════════════════════════════════════════════
+           ☁️  KONFIGURACJA SYNCHRONIZACJI W CHMURZE (Supabase)
+           ───────────────────────────────────────────────────────────────────
+           Aby włączyć synchronizację między urządzeniami, wykonaj 4 kroki:
+
+           1. Wejdź na https://supabase.com → "Start your project" → załóż
+              darmowe konto (bez karty). Utwórz nowy projekt (dowolna nazwa,
+              zapamiętaj hasło do bazy — nie będzie potrzebne w apce).
+
+           2. W panelu projektu wejdź w "Project Settings" (ikona koła zębatego)
+              → "API". Skopiuj:
+                 • "Project URL"        → wklej poniżej do SUPABASE_URL
+                 • "anon public" key    → wklej poniżej do SUPABASE_ANON_KEY
+              (Klucz "anon" jest bezpieczny do umieszczenia w kodzie — dostęp
+               do danych chronią reguły RLS z kroku 3.)
+
+           3. W panelu wejdź w "SQL Editor" → "New query", wklej i uruchom:
+
+                create table workouts (
+                  id bigint primary key,
+                  user_id uuid references auth.users not null default auth.uid(),
+                  data jsonb not null,
+                  updated_at timestamptz default now()
+                );
+                alter table workouts enable row level security;
+                create policy "own data" on workouts
+                  for all using (auth.uid() = user_id)
+                  with check (auth.uid() = user_id);
+
+              To tworzy tabelę i regułę: każdy widzi WYŁĄCZNIE swoje dane.
+
+           4. W panelu "Authentication" → "Sign In / Providers" upewnij się,
+              że "Email" jest włączony (domyślnie jest). Gotowe!
+
+           Po wklejeniu kluczy zapisz plik i otwórz go przez HTTPS
+           (GitHub Pages / Netlify / Vercel — NIE z pliku file://).
+           ═══════════════════════════════════════════════════════════════════ */
+
+        const SUPABASE_URL = 'https://nrhuaeglzbbcjamufrow.supabase.co';       // ← wklej tutaj Project URL
+        const SUPABASE_ANON_KEY = 'sb_publishable_ysIti97csQNP5ULu2RzcQg_u0bsvrd5';  // ← wklej tutaj anon public key
+
+        let sb = null;          // klient Supabase
+        let cloudUser = null;   // zalogowany użytkownik
+
+        const STORAGE_KEY = 'ironHistory';
+        const WEIGHT_KEY = 'ironWeight';
+        const GOAL_KEY = 'ironGoal';
+        const ACTIVITY_KEY = 'ironLastActivity';
+        const TEMPLATES_KEY = 'ironTemplates';
+        const AGE_KEY = 'ironAge';
+        const THEME_KEY = 'ironTheme';
+        const ACCENT_KEY = 'ironAccent';
+        let myChart, pieChart;
+        let selectedActivity = 'walk';
+        let chartRange = 7; // dni pokazywane na wykresie słupkowym
+
+        // Limity walidacji per pole (sanity-check)
+        const LIMITS = {
+            weight: { min: 20, max: 350, label: 'waga' },
+            time: { min: 1, max: 600, label: 'czas' },
+            hr: { min: 30, max: 230, label: 'tętno' },
+            speed: { min: 0.5, max: 50, label: 'prędkość' },
+            incline: { min: 0, max: 40, label: 'nachylenie' }
+        };
+
+        // ---- DEFINICJE AKTYWNOŚCI ----
+        // met: bazowy współczynnik; usesSpeedIncline: liczy MET dynamicznie (jak oryginał)
+        // hasDistance: pokazuje/liczy dystans
+        const ACTIVITIES = {
+            walk: {
+                name: 'Marsz/Bieżnia', icon: '🚶', usesSpeedIncline: true, hasDistance: true,
+                fields: [
+                    { id: 'speed', label: '🚶 Prędkość (km/h)', value: 4.5, step: 0.1 },
+                    { id: 'incline', label: '⛰️ Nachylenie (%)', value: 15 }
+                ]
+            },
+            run: {
+                name: 'Bieganie', icon: '🏃', met: 9.8, hasDistance: true,
+                fields: [
+                    { id: 'speed', label: '🏃 Prędkość (km/h)', value: 10, step: 0.1 }
+                ]
+            },
+            bike: {
+                name: 'Rower', icon: '🚴', met: 7.5, hasDistance: true,
+                fields: [
+                    { id: 'speed', label: '🚴 Prędkość (km/h)', value: 20, step: 0.1 }
+                ]
+            },
+            gym: {
+                name: 'Siłownia', icon: '🏋️', met: 6.0, hasDistance: false,
+                fields: [
+                    {
+                        id: 'intensity', label: '💪 Intensywność', type: 'select',
+                        options: [['light', 'Lekka (3.5)'], ['mod', 'Średnia (6.0)'], ['hard', 'Ciężka (8.0)']], value: 'mod'
+                    }
+                ]
+            },
+            swim: {
+                name: 'Pływanie', icon: '🏊', met: 8.0, hasDistance: true,
+                fields: [
+                    { id: 'speed', label: '🏊 Prędkość (km/h)', value: 3, step: 0.1 }
+                ]
+            },
+            yoga: { name: 'Joga', icon: '🧘', met: 3.0, hasDistance: false, fields: [] }
+        };
+
+        const GYM_MET = { light: 3.5, mod: 6.0, hard: 8.0 };
+
+        // ---- MODEL MET oparty na Kompendium Aktywności Fizycznych 2024 ----
+        // Wartości MET dobierane wg prędkości (km/h), zamiast jednej stałej.
+        function metForWalk(speed, incline) {
+            // Baza wg prędkości marszu (Kompendium 2024)
+            let base;
+            if (speed < 3.2) base = 2.3;
+            else if (speed < 4.0) base = 2.8;
+            else if (speed < 4.5) base = 3.0;
+            else if (speed < 5.6) base = 3.8;
+            else if (speed < 6.4) base = 4.8;
+            else if (speed < 7.2) base = 5.5;
+            else if (speed < 8.0) base = 7.0;
+            else base = 8.5;
+            // Dodatek za nachylenie (bieżnia): ~0.6 MET na każdy 1% przy normalnym tempie
+            return base + incline * 0.6;
+        }
+
+        function metForRun(speed) {
+            // Bieganie wg prędkości (Kompendium 2024)
+            if (speed < 8) return 8.3;        // ~jogging
+            if (speed < 9.7) return 9.8;      // 8 km/h
+            if (speed < 11.3) return 11.0;    // ~10 km/h
+            if (speed < 12.9) return 11.8;    // ~12 km/h
+            if (speed < 14.5) return 12.8;    // ~14 km/h
+            if (speed < 16.1) return 14.5;    // ~16 km/h
+            return 16.0;                       // >16 km/h
+        }
+
+        function metForBike(speed) {
+            // Rower wg prędkości (Kompendium 2024)
+            if (speed < 16) return 4.0;       // spokojnie
+            if (speed < 19) return 6.8;       // umiarkowanie
+            if (speed < 22) return 8.0;       // żwawo
+            if (speed < 25) return 10.0;      // szybko
+            if (speed < 30) return 12.0;      // wyścigowo
+            return 15.8;                       // bardzo szybko
+        }
+
+        function metForSwim(speed) {
+            // Pływanie: wolne ~6 MET, energiczne ~10 MET
+            if (speed < 2.5) return 6.0;
+            if (speed < 3.5) return 8.3;
+            return 10.0;
+        }
+
+        window.onload = initApp;
+
+        function initApp() {
+            applyTheme();
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('workout-date').value = today;
+            document.getElementById('weight').value = localStorage.getItem(WEIGHT_KEY) || 110;
+            selectedActivity = localStorage.getItem(ACTIVITY_KEY) || 'walk';
+            renderActivityPicker();
+            renderDynamicFields();
+            renderTemplates();
+            updateUI();
+            registerPWA();
+            initCloud();
+        }
+
+        function applyTheme() {
+            const theme = localStorage.getItem(THEME_KEY) || 'dark';
+            const accent = localStorage.getItem(ACCENT_KEY) || 'orange';
+            document.body.className = (theme === 'light' ? 'light ' : '') + 'accent-' + accent;
+        }
+
+        // ---- PWA: service worker inline (działa z jednego pliku) ----
+        function registerPWA() {
+            // Manifest inline
+            const manifest = {
+                name: 'IRON MODE', short_name: 'IRON MODE',
+                start_url: '.', display: 'standalone',
+                background_color: '#0a0a0a', theme_color: '#ff4500',
+                icons: [{
+                    src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230a0a0a'/%3E%3Ctext x='256' y='360' font-size='320' text-anchor='middle'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E",
+                    sizes: '512x512', type: 'image/svg+xml'
+                }]
+            };
+            const mBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(mBlob);
+            document.head.appendChild(link);
+
+            // Service worker — cache'uje shell, by działał offline
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const C='iron-v1';
+                    self.addEventListener('install',e=>self.skipWaiting());
+                    self.addEventListener('activate',e=>self.clients.claim());
+                    self.addEventListener('fetch',e=>{
+                        e.respondWith(
+                            caches.open(C).then(cache=>
+                                cache.match(e.request).then(hit=>
+                                    hit || fetch(e.request).then(res=>{
+                                        if(e.request.method==='GET' && res.ok) cache.put(e.request,res.clone());
+                                        return res;
+                                    }).catch(()=>hit)
+                                )
+                            )
+                        );
+                    });`;
+                const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).catch(() => { });
+            }
+        }
+
+        // ---- WYBÓR AKTYWNOŚCI ----
+        function renderActivityPicker() {
+            const picker = document.getElementById('activity-picker');
+            picker.innerHTML = Object.entries(ACTIVITIES).map(([key, a]) => `
+                <div class="activity-btn ${key === selectedActivity ? 'active' : ''}"
+                     onclick="selectActivity('${key}')">
+                    <span class="ico">${a.icon}</span>${a.name}
+                </div>
+            `).join('');
+        }
+
+        function selectActivity(key) {
+            selectedActivity = key;
+            localStorage.setItem(ACTIVITY_KEY, key);
+            renderActivityPicker();
+            renderDynamicFields();
+            validateInputs();
+        }
+
+        function renderDynamicFields() {
+            const wrap = document.getElementById('dynamic-fields');
+            const fields = ACTIVITIES[selectedActivity].fields;
+            if (!fields.length) { wrap.innerHTML = ''; return; }
+
+            // Układ w siatce 2-kolumnowej
+            wrap.innerHTML = '<div class="input-grid">' + fields.map(f => {
+                if (f.type === 'select') {
+                    const opts = f.options.map(([v, l]) => `<option value="${v}" ${v === f.value ? 'selected' : ''}>${l}</option>`).join('');
+                    return `<div class="field"><label>${f.label}</label><select id="dyn-${f.id}">${opts}</select></div>`;
+                }
+                return `<div class="field"><label>${f.label}</label>
+                        <input id="dyn-${f.id}" type="number" step="${f.step || 1}" value="${f.value}" oninput="validateInputs()"></div>`;
+            }).join('') + '</div>';
+        }
+
+        function getHistory() {
+            let history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            return history.sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function getGoal() { return +localStorage.getItem(GOAL_KEY) || 7000; }
+
+        // ---- OBLICZENIA ----
+        // Walidacja na żywo — podświetla nierealne wartości
+        function validateInputs() {
+            const warnEl = document.getElementById('validation-warning');
+            const problems = [];
+
+            const checks = [
+                ['weight', +document.getElementById('weight').value],
+                ['time', +document.getElementById('time').value],
+                ['hr', +document.getElementById('hr').value]
+            ];
+            const speedEl = document.getElementById('dyn-speed');
+            const inclEl = document.getElementById('dyn-incline');
+            if (speedEl) checks.push(['speed', +speedEl.value]);
+            if (inclEl) checks.push(['incline', +inclEl.value]);
+
+            checks.forEach(([key, val]) => {
+                if (key === 'hr' && !val) return; // HR opcjonalne
+                if (!val && val !== 0) return;
+                const lim = LIMITS[key];
+                if (lim && (val < lim.min || val > lim.max)) {
+                    problems.push(`${lim.label}: ${val} poza zakresem (${lim.min}–${lim.max})`);
+                }
+            });
+
+            if (problems.length) {
+                warnEl.innerText = '⚠️ ' + problems.join(' • ');
+                warnEl.style.display = 'block';
+            } else {
+                warnEl.style.display = 'none';
+            }
+            return problems.length === 0;
+        }
+
+        // Wspólny silnik obliczeń — zwraca {total, epoc, distance, met}
+        function computeWorkout({ activity, w, t, hr, speed, incline, intensity }) {
+            const act = ACTIVITIES[activity];
+            let MET, distance = 0;
+
+            if (activity === 'walk') {
+                MET = metForWalk(speed, incline);
+            } else if (activity === 'run') {
+                MET = metForRun(speed);
+            } else if (activity === 'bike') {
+                MET = metForBike(speed);
+            } else if (activity === 'swim') {
+                MET = metForSwim(speed);
+            } else if (activity === 'gym') {
+                MET = GYM_MET[intensity] || GYM_MET.mod;
+            } else {
+                MET = act.met || 3.0;
+            }
+
+            if (act.hasDistance && speed > 0) {
+                distance = +(speed * (t / 60)).toFixed(2);
+            }
+
+            // Wzór z Kompendium 2024: kcal = MET × masa(kg) × czas(godz)
+            let kcal = MET * w * (t / 60);
+
+            // Korekta wg tętna (strefy zależne od wieku)
+            const zones = getHRThresholds();
+            if (hr >= zones.hard) kcal *= 1.15;
+            else if (hr >= zones.cardio) kcal *= 1.05;
+
+            const epoc = kcal * (hr > zones.cardio ? 0.1 : 0.05);
+            return { total: Math.round(kcal + epoc), epoc: Math.round(epoc), distance, met: MET };
+        }
+
+        function readFormValues() {
+            const speedEl = document.getElementById('dyn-speed');
+            const inclEl = document.getElementById('dyn-incline');
+            const intEl = document.getElementById('dyn-intensity');
+            return {
+                activity: selectedActivity,
+                w: +document.getElementById('weight').value,
+                t: +document.getElementById('time').value,
+                hr: +document.getElementById('hr').value,
+                speed: speedEl ? +speedEl.value : 0,
+                incline: inclEl ? +inclEl.value : 0,
+                intensity: intEl ? intEl.value : 'mod'
+            };
+        }
+
+        function calculate() {
+            const v = readFormValues();
+            const selectedDate = document.getElementById('workout-date').value;
+
+            if (!v.w || !v.t || !selectedDate) return showToast("Wypełnij wagę, czas i datę!");
+            if (!validateInputs()) {
+                if (!confirm("Niektóre wartości wyglądają nierealnie. Zapisać mimo to?")) return;
+            }
+
+            localStorage.setItem(WEIGHT_KEY, v.w);
+            const r = computeWorkout(v);
+            saveEntry({ ...v, ...r, date: selectedDate });
+
+            animateValue("calories", 0, r.total, 1000);
+            document.getElementById('epoc').innerText = `Afterburn: +${r.epoc} kcal`;
+            document.getElementById('zone').innerText = getHRZone(v.hr);
+
+            showToast(`${ACTIVITIES[v.activity].icon} +${r.total} kcal zapisane!`);
+        }
+
+        // Wspólny zapis wpisu (używany przez formularz i szablony)
+        function saveEntry(d) {
+            const history = getHistory();
+            const timestamp = new Date(d.date);
+            const now = new Date();
+            timestamp.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+
+            history.push({
+                id: Date.now() + Math.floor(Math.random() * 1000),
+                activity: d.activity,
+                calories: d.total,
+                date: timestamp.toISOString(),
+                hr: d.hr || 0,
+                duration: d.t,
+                distance: d.distance || 0,
+                weight: d.w
+            });
             localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
             updateUI();
         }
-    }
 
-    function updateChart() {
-        const history = getHistory();
-        const days = ['Nie', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
-        const labels = [];
-        const data = [];
-
-        for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            labels.push(days[d.getDay()]);
-            
-            const dayTotal = history
-                .filter(e => new Date(e.date).toDateString() === d.toDateString())
-                .reduce((sum, e) => sum + e.calories, 0);
-            data.push(dayTotal);
+        // Progi tętna liczone z wieku: HRmax = 220 − wiek
+        function getHRThresholds() {
+            const age = +localStorage.getItem(AGE_KEY);
+            if (!age) return { recovery: 100, fat: 125, cardio: 145, hard: 165 }; // domyślne sztywne
+            const max = 220 - age;
+            return {
+                recovery: Math.round(max * 0.5),
+                fat: Math.round(max * 0.6),
+                cardio: Math.round(max * 0.7),
+                hard: Math.round(max * 0.85)
+            };
         }
 
-        const ctx = document.getElementById('chart').getContext('2d');
-        if (myChart) myChart.destroy();
+        function getHRZone(hr) {
+            if (!hr) return 'Regeneracja 🧘';
+            const z = getHRThresholds();
+            if (hr < z.fat) return 'Fat Burn 🔥';
+            if (hr < z.cardio) return 'Cardio 💪';
+            if (hr < z.hard) return 'Próg 🚀';
+            return 'Extreme ⚠️';
+        }
 
-        myChart = new Chart(ctx, {
-            type: 'bar',
-            data: {
-                labels: labels,
-                datasets: [{
-                    data: data,
-                    backgroundColor: '#ff4500',
-                    borderRadius: 6
-                }]
-            },
-            options: {
-                responsive: true,
-                plugins: { legend: { display: false } },
-                scales: {
-                    y: { beginAtZero: true, grid: { color: '#222' }, ticks: { color: '#555' } },
-                    x: { grid: { display: false }, ticks: { color: '#888' } }
+        function updateUI() {
+            renderHistory();
+            updateWeeklyStatus();
+            updateStats();
+            updateGoal();
+            updateChart();
+            updatePieChart();
+            updateRecords();
+            updateWeightChart();
+            updateBadges();
+            renderTemplates();
+            autoSave();
+            cloudAutoPush();
+        }
+
+        function weekTotal() {
+            const history = getHistory();
+            const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            return history
+                .filter(e => new Date(e.date).getTime() > weekAgo)
+                .reduce((sum, e) => sum + e.calories, 0);
+        }
+
+        function updateWeeklyStatus() {
+            const total = weekTotal();
+            const goal = getGoal();
+            document.getElementById('weekly-status').innerText = `${total} / ${goal} kcal`;
+
+            let rank = "IRON NOOB 🛡️";
+            if (total > 1500) rank = "IRON WARRIOR ⚔️";
+            if (total > 4000) rank = "IRON BEAST 👹";
+            if (total >= goal) rank = "IRON GOD ⚡";
+            document.getElementById('rank-display').innerText = `Ranga: ${rank}`;
+        }
+
+        function updateGoal() {
+            const total = weekTotal();
+            const goal = getGoal();
+            const pct = Math.min(100, Math.round((total / goal) * 100));
+            document.getElementById('goal-fill').style.width = pct + '%';
+            document.getElementById('goal-text').innerText = `${total} / ${goal} kcal (${pct}%)`;
+        }
+
+        function editGoal() {
+            const newGoal = prompt("Tygodniowy cel kalorii:", getGoal());
+            if (newGoal !== null && !isNaN(newGoal) && +newGoal > 0) {
+                localStorage.setItem(GOAL_KEY, parseInt(newGoal));
+                updateUI();
+                showToast("Cel zaktualizowany 🎯");
+            }
+        }
+
+        // ---- STATYSTYKI ----
+        function updateStats() {
+            const history = getHistory();
+            document.getElementById('stat-total').innerText = history.length;
+
+            const totalDist = history.reduce((s, e) => s + (e.distance || 0), 0);
+            document.getElementById('stat-dist').innerText = totalDist.toFixed(1);
+
+            document.getElementById('stat-streak').innerText = calcStreak(history);
+        }
+
+        function calcStreak(history) {
+            if (!history.length) return 0;
+            const dayset = new Set(history.map(e => new Date(e.date).toDateString()));
+            let streak = 0;
+            let d = new Date();
+            // Jeśli dziś brak treningu, zacznij liczyć od wczoraj (streak wciąż żyje)
+            if (!dayset.has(d.toDateString())) d.setDate(d.getDate() - 1);
+            while (dayset.has(d.toDateString())) {
+                streak++;
+                d.setDate(d.getDate() - 1);
+            }
+            return streak;
+        }
+
+        // ---- HISTORIA ----
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            const history = getHistory().slice(0, 8);
+
+            if (!history.length) {
+                list.innerHTML = '<div style="color:#555; font-size:13px; padding:10px 0;">Brak treningów. Zacznij teraz! 💪</div>';
+                return;
+            }
+
+            list.innerHTML = history.map(e => {
+                const act = ACTIVITIES[e.activity] || { icon: '🔥', name: 'Trening' };
+                const distTxt = e.distance ? ` • ${e.distance} km` : '';
+                const durTxt = e.duration ? ` • ${e.duration} min` : '';
+                return `
+                <div class="history-item">
+                    <div style="display:flex; align-items:center;">
+                        <span class="history-icon">${act.icon}</span>
+                        <div>
+                            <div style="font-size: 13px; font-weight: bold;">${new Date(e.date).toLocaleDateString()}</div>
+                            <div style="font-size: 11px; color: #555;">${act.name}${durTxt}${distTxt}</div>
+                        </div>
+                    </div>
+                    <div class="action-btns">
+                        <span style="color: var(--primary); font-weight: bold; margin-right: 6px;">${e.calories} kcal</span>
+                        <button class="edit-btn" onclick="exportActivity(${e.id})" title="Eksport GPX/TCX">📤</button>
+                        <button class="edit-btn" onclick="editEntry(${e.id})" title="Edytuj">✏️</button>
+                        <button class="del-btn" onclick="deleteEntry(${e.id})" title="Usuń">✕</button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function deleteEntry(id) {
+            if (!confirm("Na pewno usunąć ten trening?")) return;
+            let history = getHistory().filter(e => e.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            updateUI();
+            showToast("Usunięto 🗑️");
+        }
+
+        function editEntry(id) {
+            const entry = getHistory().find(e => e.id === id);
+            if (!entry) return;
+            const act = ACTIVITIES[entry.activity] || { name: 'Trening' };
+            const dateVal = new Date(entry.date).toISOString().split('T')[0];
+
+            const html = `
+                <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+                    <div class="modal">
+                        <h3>✏️ Edytuj: ${act.name}</h3>
+                        <label>📅 Data</label>
+                        <input id="ed-date" type="date" value="${dateVal}">
+                        <div class="input-grid">
+                            <div><label>🔥 Kalorie</label><input id="ed-cal" type="number" value="${entry.calories}"></div>
+                            <div><label>⏱️ Czas (min)</label><input id="ed-dur" type="number" value="${entry.duration || ''}"></div>
+                            <div><label>🛣️ Dystans (km)</label><input id="ed-dist" type="number" step="0.1" value="${entry.distance || ''}"></div>
+                            <div><label>❤️ Tętno</label><input id="ed-hr" type="number" value="${entry.hr || ''}"></div>
+                        </div>
+                        <div class="modal-actions">
+                            <button class="btn-ghost" onclick="closeModal()">Anuluj</button>
+                            <button class="btn-main" style="flex:1;" onclick="saveEdit(${id})">Zapisz</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.getElementById('modal-root').innerHTML = html;
+        }
+
+        function saveEdit(id) {
+            const history = getHistory();
+            const entry = history.find(e => e.id === id);
+            if (!entry) return closeModal();
+
+            const cal = +document.getElementById('ed-cal').value;
+            const dur = +document.getElementById('ed-dur').value;
+            const dist = +document.getElementById('ed-dist').value;
+            const hr = +document.getElementById('ed-hr').value;
+            const dateStr = document.getElementById('ed-date').value;
+
+            if (cal) entry.calories = Math.round(cal);
+            entry.duration = dur || 0;
+            entry.distance = dist || 0;
+            entry.hr = hr || 0;
+            if (dateStr) {
+                const d = new Date(dateStr);
+                const old = new Date(entry.date);
+                d.setHours(old.getHours(), old.getMinutes(), old.getSeconds());
+                entry.date = d.toISOString();
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            closeModal();
+            updateUI();
+            showToast("Zapisano zmiany ✏️");
+        }
+
+        function closeModal() {
+            document.getElementById('modal-root').innerHTML = '';
+        }
+
+        // ---- WYKRES SŁUPKOWY z zakresem ----
+        function setRange(days, btn) {
+            chartRange = days;
+            document.querySelectorAll('.range-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            const titles = { 7: '📈 Ostatnie 7 dni', 30: '📈 Ostatnie 30 dni', 365: '📈 Ostatni rok' };
+            document.getElementById('chart-title').innerText = titles[days] || '📈 Historia';
+            updateChart();
+        }
+
+        function updateChart() {
+            const history = getHistory();
+            const labels = [];
+            const data = [];
+
+            if (chartRange === 7) {
+                const days = ['Nie', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
+                for (let i = 6; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    labels.push(days[d.getDay()]);
+                    data.push(sumForDay(history, d));
+                }
+            } else if (chartRange === 30) {
+                // Grupowanie po dniach, etykieta co kilka dni
+                for (let i = 29; i >= 0; i--) {
+                    const d = new Date();
+                    d.setDate(d.getDate() - i);
+                    labels.push(i % 5 === 0 ? `${d.getDate()}.${d.getMonth() + 1}` : '');
+                    data.push(sumForDay(history, d));
+                }
+            } else {
+                // Rok: grupowanie po miesiącach
+                const months = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+                for (let i = 11; i >= 0; i--) {
+                    const d = new Date();
+                    d.setMonth(d.getMonth() - i);
+                    labels.push(months[d.getMonth()]);
+                    const monthTotal = history
+                        .filter(e => {
+                            const ed = new Date(e.date);
+                            return ed.getMonth() === d.getMonth() && ed.getFullYear() === d.getFullYear();
+                        })
+                        .reduce((sum, e) => sum + e.calories, 0);
+                    data.push(monthTotal);
                 }
             }
-        });
-    }
 
-    function animateValue(id, start, end, duration) {
-        const obj = document.getElementById(id);
-        let startTimestamp = null;
-        const step = (timestamp) => {
-            if (!startTimestamp) startTimestamp = timestamp;
-            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-            obj.innerHTML = Math.floor(progress * (end - start) + start);
-            if (progress < 1) window.requestAnimationFrame(step);
-        };
-        window.requestAnimationFrame(step);
-    }
-</script>
+            const accent = getComputedStyle(document.body).getPropertyValue('--primary').trim() || '#ff4500';
+            const grid = document.body.classList.contains('light') ? '#e5e5e5' : '#222';
+            const tick = document.body.classList.contains('light') ? '#999' : '#888';
+
+            const ctx = document.getElementById('chart').getContext('2d');
+            if (myChart) myChart.destroy();
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: { labels, datasets: [{ data, backgroundColor: accent, borderRadius: 6 }] },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: grid }, ticks: { color: tick } },
+                        x: { grid: { display: false }, ticks: { color: tick, autoSkip: false, maxRotation: 0 } }
+                    }
+                }
+            });
+        }
+
+        function sumForDay(history, d) {
+            return history
+                .filter(e => new Date(e.date).toDateString() === d.toDateString())
+                .reduce((sum, e) => sum + e.calories, 0);
+        }
+
+        // ---- WYKRES KOŁOWY WG AKTYWNOŚCI ----
+        function updatePieChart() {
+            const history = getHistory();
+            const byAct = {};
+            history.forEach(e => {
+                const key = e.activity || 'walk';
+                byAct[key] = (byAct[key] || 0) + e.calories;
+            });
+
+            const labels = Object.keys(byAct).map(k => (ACTIVITIES[k]?.name || k));
+            const data = Object.values(byAct);
+            const colors = ['#ff4500', '#ffaa00', '#ff0066', '#00d4ff', '#7cff00', '#a060ff'];
+
+            const ctx = document.getElementById('pie-chart').getContext('2d');
+            if (pieChart) pieChart.destroy();
+
+            if (!data.length) {
+                ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+                return;
+            }
+
+            pieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: '#0a0a0a', borderWidth: 2 }] },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'bottom', labels: { color: '#aaa', font: { size: 11 } } } }
+                }
+            });
+        }
+
+        // ---- EKSPORT / IMPORT ----
+        function exportJSON() {
+            const data = {
+                exportedAt: new Date().toISOString(),
+                weight: localStorage.getItem(WEIGHT_KEY),
+                goal: getGoal(),
+                history: getHistory()
+            };
+            downloadFile(JSON.stringify(data, null, 2),
+                `iron-mode-backup-${new Date().toISOString().split('T')[0]}.json`,
+                'application/json');
+            showToast("Backup JSON pobrany ⬇️");
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    const incoming = Array.isArray(data) ? data : data.history;
+                    if (!Array.isArray(incoming)) throw new Error("Zły format");
+                    mergeHistory(incoming);
+                    if (data.goal) localStorage.setItem(GOAL_KEY, data.goal);
+                    if (data.weight) localStorage.setItem(WEIGHT_KEY, data.weight);
+                    updateUI();
+                    showToast(`Zaimportowano ${incoming.length} wpisów ✅`);
+                } catch (err) {
+                    showToast("Błąd importu: zły plik ❌");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function exportCSV() {
+            const history = getHistory();
+            const headers = ['data', 'aktywnosc', 'kalorie', 'czas_min', 'dystans_km', 'tetno', 'waga_kg'];
+            const rows = history.map(e => [
+                new Date(e.date).toISOString(),
+                e.activity || 'walk',
+                e.calories,
+                e.duration || '',
+                e.distance || '',
+                e.hr || '',
+                e.weight || ''
+            ].join(','));
+            const csv = [headers.join(','), ...rows].join('\n');
+            downloadFile(csv, `iron-mode-${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+            showToast("CSV pobrany 📊");
+        }
+
+        function importCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
+                    const header = lines.shift().split(',');
+                    const idx = (name) => header.indexOf(name);
+                    const incoming = lines.map((line, n) => {
+                        const c = line.split(',');
+                        const dateStr = c[idx('data')];
+                        return {
+                            id: Date.now() + n,
+                            date: new Date(dateStr).toISOString(),
+                            activity: c[idx('aktywnosc')] || 'walk',
+                            calories: parseInt(c[idx('kalorie')]) || 0,
+                            duration: parseFloat(c[idx('czas_min')]) || 0,
+                            distance: parseFloat(c[idx('dystans_km')]) || 0,
+                            hr: parseInt(c[idx('tetno')]) || 0,
+                            weight: parseFloat(c[idx('waga_kg')]) || 0
+                        };
+                    });
+                    mergeHistory(incoming);
+                    updateUI();
+                    showToast(`Zaimportowano ${incoming.length} wpisów z CSV ✅`);
+                } catch (err) {
+                    showToast("Błąd importu CSV ❌");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Scala nowe wpisy z istniejącymi, pomijając duplikaty po id
+        // Scala wpisy. tryb 'dedupe' (domyślny, dla chmury/sync): duplikat id = ten sam
+        // trening → pomiń. tryb 'import' (pliki): duplikat id = inny trening → nadaj nowe id.
+        function mergeHistory(incoming, mode = 'dedupe') {
+            const existing = getHistory();
+            const ids = new Set(existing.map(e => e.id));
+            const merged = [...existing];
+            incoming.forEach(e => {
+                if (ids.has(e.id)) {
+                    if (mode === 'import') {
+                        // ten sam id, ale traktujemy jako osobny wpis z pliku
+                        e.id = Date.now() + Math.floor(Math.random() * 100000);
+                        ids.add(e.id);
+                        merged.push(e);
+                    }
+                    // tryb dedupe: pomijamy — rekord już istnieje
+                } else {
+                    if (!e.id) e.id = Date.now() + Math.floor(Math.random() * 100000);
+                    ids.add(e.id);
+                    merged.push(e);
+                }
+            });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        }
+
+        function downloadFile(content, filename, type) {
+            const blob = new Blob([content], { type });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ---- REKORDY OSOBISTE ----
+        function updateRecords() {
+            const history = getHistory();
+            const list = document.getElementById('records-list');
+            if (!history.length) {
+                list.innerHTML = '<div style="color:#555; font-size:13px; padding:8px 0;">Brak rekordów — dodaj pierwszy trening 💪</div>';
+                return;
+            }
+
+            // Grupuj per aktywność i szukaj maks. dystansu i czasu
+            const byAct = {};
+            history.forEach(e => {
+                const key = e.activity || 'walk';
+                if (!byAct[key]) byAct[key] = { maxDist: 0, maxTime: 0, maxKcal: 0 };
+                byAct[key].maxDist = Math.max(byAct[key].maxDist, e.distance || 0);
+                byAct[key].maxTime = Math.max(byAct[key].maxTime, e.duration || 0);
+                byAct[key].maxKcal = Math.max(byAct[key].maxKcal, e.calories || 0);
+            });
+
+            list.innerHTML = Object.entries(byAct).map(([key, r]) => {
+                const act = ACTIVITIES[key] || { icon: '🔥', name: key };
+                const pills = [];
+                if (r.maxDist > 0) pills.push(`<span class="breakdown-pill">🛣️ ${r.maxDist} km</span>`);
+                if (r.maxTime > 0) pills.push(`<span class="breakdown-pill">⏱️ ${r.maxTime} min</span>`);
+                if (r.maxKcal > 0) pills.push(`<span class="breakdown-pill">🔥 ${r.maxKcal} kcal</span>`);
+                return `
+                <div style="padding:10px 0; border-bottom:1px solid #222;">
+                    <div style="font-size:13px; font-weight:bold; margin-bottom:4px;">
+                        <span style="font-size:18px; margin-right:6px;">${act.icon}</span>${act.name}
+                    </div>
+                    <div>${pills.join('')}</div>
+                </div>`;
+            }).join('');
+        }
+
+        // ---- WYKRES TRENDU WAGI ----
+        // Waga jest zapisywana razem z treningiem (pole weight w wpisie)
+        function updateWeightChart() {
+            const history = getHistory().slice().reverse(); // chronologicznie
+            const points = history.filter(e => e.weight).map(e => ({
+                x: new Date(e.date).toLocaleDateString(),
+                y: e.weight
+            }));
+
+            const ctx = document.getElementById('weight-chart').getContext('2d');
+            if (window.weightChart) window.weightChart.destroy();
+
+            if (points.length < 1) {
+                ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+                return;
+            }
+
+            // Średnia krocząca z okna 7 pomiarów — wygładza wahania
+            const raw = points.map(p => p.y);
+            const win = Math.min(7, raw.length);
+            const smoothed = raw.map((_, i) => {
+                const start = Math.max(0, i - win + 1);
+                const slice = raw.slice(start, i + 1);
+                return +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(1);
+            });
+
+            const grid = document.body.classList.contains('light') ? '#e5e5e5' : '#222';
+            const tick = '#777';
+            const accent = getComputedStyle(document.body).getPropertyValue('--primary').trim() || '#ff4500';
+
+            window.weightChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: points.map(p => p.x),
+                    datasets: [
+                        {
+                            label: 'Waga',
+                            data: raw,
+                            borderColor: 'rgba(255,170,0,0.4)',
+                            backgroundColor: 'rgba(255,170,0,0.08)',
+                            fill: true, tension: 0.3,
+                            pointBackgroundColor: accent, pointRadius: 3
+                        },
+                        {
+                            label: 'Średnia (7)',
+                            data: smoothed,
+                            borderColor: '#ffaa00',
+                            borderWidth: 2.5,
+                            fill: false, tension: 0.4,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: true, labels: { color: tick, font: { size: 10 }, boxWidth: 12 } } },
+                    scales: {
+                        y: { grid: { color: grid }, ticks: { color: tick } },
+                        x: { grid: { display: false }, ticks: { color: tick, maxTicksLimit: 6 } }
+                    }
+                }
+            });
+        }
+
+        // ---- EKSPORT SPORTOWY: GPX + TCX ----
+        function exportActivity(id) {
+            const entry = getHistory().find(e => e.id === id);
+            if (!entry) return;
+            const act = ACTIVITIES[entry.activity] || { name: 'Workout' };
+
+            // Wybór formatu
+            const choice = prompt(`Eksport "${act.name}":\n\nWpisz 1 = GPX (trasa)\nWpisz 2 = TCX (czas/HR/kalorie)`, "2");
+            if (choice === null) return;
+
+            if (choice.trim() === '1') exportGPX(entry, act);
+            else exportTCX(entry, act);
+        }
+
+        // GPX: generuje syntetyczną trasę liniową na podstawie dystansu (apka nie ma GPS)
+        function exportGPX(entry, act) {
+            const start = new Date(entry.date);
+            const durSec = (entry.duration || 0) * 60;
+            const distM = (entry.distance || 0) * 1000;
+
+            // Baza geograficzna (Warszawa) + prosta linia na wschód proporcjonalna do dystansu
+            const lat0 = 52.2297, lon0 = 21.0122;
+            const steps = Math.max(2, Math.min(60, Math.round(durSec / 30)));
+            const lonPerM = 1 / (111320 * Math.cos(lat0 * Math.PI / 180));
+
+            let trkpts = '';
+            for (let i = 0; i <= steps; i++) {
+                const frac = i / steps;
+                const lon = lon0 + distM * frac * lonPerM;
+                const t = new Date(start.getTime() + durSec * 1000 * frac).toISOString();
+                trkpts += `      <trkpt lat="${lat0.toFixed(6)}" lon="${lon.toFixed(6)}"><time>${t}</time></trkpt>\n`;
+            }
+
+            const gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="IRON MODE" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><time>${start.toISOString()}</time></metadata>
+  <trk>
+    <name>${act.name} - IRON MODE</name>
+    <type>${gpxType(entry.activity)}</type>
+    <trkseg>
+${trkpts}    </trkseg>
+  </trk>
+</gpx>`;
+            downloadFile(gpx, `iron-${entry.activity}-${start.toISOString().split('T')[0]}.gpx`, 'application/gpx+xml');
+            showToast("GPX pobrany 🛰️");
+        }
+
+        // TCX: zawiera czas, kalorie, HR, dystans — bogatszy format akceptowany przez Garmin/Strava
+        function exportTCX(entry, act) {
+            const start = new Date(entry.date);
+            const durSec = (entry.duration || 0) * 60;
+            const distM = (entry.distance || 0) * 1000;
+            const hr = entry.hr || 0;
+
+            const hrXml = hr ? `        <AverageHeartRateBpm><Value>${hr}</Value></AverageHeartRateBpm>\n` : '';
+            const trackHr = hr ? `          <HeartRateBpm><Value>${hr}</Value></HeartRateBpm>\n` : '';
+
+            const tcx = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+  <Activities>
+    <Activity Sport="${tcxSport(entry.activity)}">
+      <Id>${start.toISOString()}</Id>
+      <Lap StartTime="${start.toISOString()}">
+        <TotalTimeSeconds>${durSec}</TotalTimeSeconds>
+        <DistanceMeters>${distM}</DistanceMeters>
+        <Calories>${entry.calories}</Calories>
+${hrXml}        <Intensity>Active</Intensity>
+        <TriggerMethod>Manual</TriggerMethod>
+        <Track>
+          <Trackpoint>
+            <Time>${start.toISOString()}</Time>
+            <DistanceMeters>0</DistanceMeters>
+${trackHr}          </Trackpoint>
+          <Trackpoint>
+            <Time>${new Date(start.getTime() + durSec * 1000).toISOString()}</Time>
+            <DistanceMeters>${distM}</DistanceMeters>
+${trackHr}          </Trackpoint>
+        </Track>
+      </Lap>
+      <Creator xsi:type="Device_t" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+        <Name>IRON MODE</Name>
+      </Creator>
+    </Activity>
+  </Activities>
+</TrainingCenterDatabase>`;
+            downloadFile(tcx, `iron-${entry.activity}-${start.toISOString().split('T')[0]}.tcx`, 'application/vnd.garmin.tcx+xml');
+            showToast("TCX pobrany 🛰️");
+        }
+
+        function gpxType(a) {
+            return ({ run: 'running', bike: 'cycling', walk: 'hiking', swim: 'swimming' })[a] || 'workout';
+        }
+        function tcxSport(a) {
+            if (a === 'bike') return 'Biking';
+            if (a === 'run' || a === 'walk') return 'Running';
+            return 'Other';
+        }
+
+        // ---- FILE SYSTEM ACCESS (auto-zapis do pliku) ----
+        let fileHandle = null;
+
+        function fsSupported() { return 'showSaveFilePicker' in window; }
+
+        async function linkAutoSave() {
+            if (!fsSupported()) {
+                showToast("Auto-zapis działa tylko w Chrome/Edge 🖥️");
+                return;
+            }
+            try {
+                fileHandle = await window.showSaveFilePicker({
+                    suggestedName: 'iron-mode-data.json',
+                    types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+                });
+                await autoSave(true);
+                setAutoSaveStatus(true);
+                showToast("Auto-zapis połączony 🔗");
+            } catch (e) {
+                // użytkownik anulował
+            }
+        }
+
+        async function autoSave(force) {
+            if (!fileHandle) return;
+            try {
+                const data = {
+                    exportedAt: new Date().toISOString(),
+                    weight: localStorage.getItem(WEIGHT_KEY),
+                    goal: getGoal(),
+                    history: getHistory()
+                };
+                const writable = await fileHandle.createWritable();
+                await writable.write(JSON.stringify(data, null, 2));
+                await writable.close();
+                if (force) setAutoSaveStatus(true);
+            } catch (e) {
+                setAutoSaveStatus(false);
+                fileHandle = null;
+            }
+        }
+
+        function setAutoSaveStatus(on) {
+            const btn = document.getElementById('autosave-status');
+            btn.innerText = on ? '🟢 Aktywny' : '⚪ Niepołączony';
+            btn.style.color = on ? '#7cff00' : '#aaa';
+        }
+
+        // ---- ODZNAKI ----
+        const BADGES = [
+            { id: 'first', icon: '🥇', name: '1. trening', test: h => h.length >= 1 },
+            { id: 'streak3', icon: '🔥', name: '3 dni z rzędu', test: h => calcStreak(h) >= 3 },
+            { id: 'streak7', icon: '⚡', name: '7 dni z rzędu', test: h => calcStreak(h) >= 7 },
+            { id: 'streak30', icon: '👑', name: '30 dni z rzędu', test: h => calcStreak(h) >= 30 },
+            { id: 'dist100', icon: '🛣️', name: '100 km łącznie', test: h => totalDistance(h) >= 100 },
+            { id: 'marathon', icon: '🏅', name: 'Maraton (42km)', test: h => h.some(e => (e.distance || 0) >= 42.195) },
+            { id: 'kcal10k', icon: '💥', name: '10k kcal', test: h => h.reduce((s, e) => s + e.calories, 0) >= 10000 },
+            { id: 'allacts', icon: '🌟', name: 'Wszystkie typy', test: h => new Set(h.map(e => e.activity)).size >= 6 },
+            { id: 'workouts50', icon: '🎯', name: '50 treningów', test: h => h.length >= 50 },
+            { id: 'longrun', icon: '⏰', name: '2h+ trening', test: h => h.some(e => (e.duration || 0) >= 120) },
+            { id: 'earlybird', icon: '🌅', name: 'Trening <7:00', test: h => h.some(e => new Date(e.date).getHours() < 7 && new Date(e.date).getHours() > 0) },
+            { id: 'week5k', icon: '🚀', name: '5k kcal/tydzień', test: () => weekTotal() >= 5000 }
+        ];
+
+        function totalDistance(h) { return h.reduce((s, e) => s + (e.distance || 0), 0); }
+
+        function updateBadges() {
+            const history = getHistory();
+            const grid = document.getElementById('badges-grid');
+            grid.innerHTML = BADGES.map(b => {
+                const earned = b.test(history);
+                return `<div class="badge ${earned ? 'earned' : ''}" title="${b.name}">
+                    <div class="b-ico">${b.icon}</div>
+                    <div class="b-name">${b.name}</div>
+                </div>`;
+            }).join('');
+        }
+
+        // ---- SZABLONY / SZYBKIE DODAWANIE ----
+        function getTemplates() {
+            return JSON.parse(localStorage.getItem(TEMPLATES_KEY)) || [];
+        }
+
+        function renderTemplates() {
+            const area = document.getElementById('templates-area');
+            const templates = getTemplates();
+            const history = getHistory();
+
+            let html = '';
+            const chips = [];
+
+            // "Powtórz ostatni" jeśli jest historia
+            if (history.length) {
+                chips.push(`<div class="template-chip" onclick="repeatLast()">🔁 Powtórz ostatni</div>`);
+            }
+            // Zapisane szablony
+            templates.forEach((tpl, i) => {
+                const act = ACTIVITIES[tpl.activity] || { icon: '🔥' };
+                chips.push(`<div class="template-chip" onclick="applyTemplate(${i})">
+                    ${act.icon} ${tpl.name}
+                    <span class="tpl-del" onclick="event.stopPropagation(); deleteTemplate(${i})">×</span>
+                </div>`);
+            });
+
+            if (chips.length) {
+                html = `<label>⚡ Szybkie dodawanie</label><div class="templates-row">${chips.join('')}</div>`;
+            }
+            area.innerHTML = html;
+        }
+
+        function saveTemplate() {
+            const v = readFormValues();
+            if (!v.w || !v.t) return showToast("Wypełnij najpierw wagę i czas!");
+            const act = ACTIVITIES[v.activity];
+            const defName = `${act.name}${v.speed ? ' ' + v.speed + 'km/h' : ''} ${v.t}min`;
+            const name = prompt("Nazwa szablonu:", defName);
+            if (!name) return;
+            const templates = getTemplates();
+            templates.push({ name, activity: v.activity, t: v.t, hr: v.hr, speed: v.speed, incline: v.incline, intensity: v.intensity });
+            localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+            renderTemplates();
+            showToast("Szablon zapisany ⭐");
+        }
+
+        function applyTemplate(i) {
+            const tpl = getTemplates()[i];
+            if (!tpl) return;
+            const w = +document.getElementById('weight').value || +localStorage.getItem(WEIGHT_KEY) || 70;
+            const r = computeWorkout({ ...tpl, w });
+            saveEntry({ ...tpl, w, ...r, date: document.getElementById('workout-date').value || new Date().toISOString().split('T')[0] });
+            animateValue("calories", 0, r.total, 800);
+            document.getElementById('zone').innerText = getHRZone(tpl.hr);
+            showToast(`${ACTIVITIES[tpl.activity].icon} +${r.total} kcal z szablonu!`);
+        }
+
+        function deleteTemplate(i) {
+            const templates = getTemplates();
+            templates.splice(i, 1);
+            localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+            renderTemplates();
+        }
+
+        function repeatLast() {
+            const last = getHistory()[0]; // posortowane od najnowszych
+            if (!last) return;
+            const w = +document.getElementById('weight').value || last.weight || 70;
+            saveEntry({
+                activity: last.activity, w, t: last.duration, hr: last.hr,
+                total: last.calories, distance: last.distance, date: new Date().toISOString().split('T')[0]
+            });
+            animateValue("calories", 0, last.calories, 800);
+            showToast(`🔁 Powtórzono: +${last.calories} kcal`);
+        }
+
+        // ---- USTAWIENIA (motyw, akcent, wiek) ----
+        function openSettings() {
+            const theme = localStorage.getItem(THEME_KEY) || 'dark';
+            const accent = localStorage.getItem(ACCENT_KEY) || 'orange';
+            const age = localStorage.getItem(AGE_KEY) || '';
+            const accents = [['orange', '#ff4500'], ['blue', '#00a8ff'], ['green', '#00d46a'], ['purple', '#a060ff'], ['pink', '#ff2d78']];
+
+            const html = `
+                <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+                    <div class="modal">
+                        <h3>⚙️ Ustawienia</h3>
+
+                        <label>Motyw</label>
+                        <div class="range-tabs" style="margin-bottom:18px;">
+                            <button class="range-tab ${theme === 'dark' ? 'active' : ''}" onclick="setTheme('dark', this)">🌙 Ciemny</button>
+                            <button class="range-tab ${theme === 'light' ? 'active' : ''}" onclick="setTheme('light', this)">☀️ Jasny</button>
+                        </div>
+
+                        <label>Kolor akcentu</label>
+                        <div class="accent-dots" style="margin-bottom:18px;">
+                            ${accents.map(([n, c]) => `<div class="accent-dot ${accent === n ? 'sel' : ''}" style="background:${c}" onclick="setAccent('${n}', this)"></div>`).join('')}
+                        </div>
+
+                        <label>🎂 Wiek (dla stref tętna)</label>
+                        <input id="set-age" type="number" value="${age}" placeholder="np. 30" onchange="saveAge(this.value)">
+                        <p style="font-size:11px; color:var(--muted); margin-top:-8px;">Strefy liczone z HRmax = 220 − wiek. Puste = wartości domyślne.</p>
+
+                        <label>🎁 Udostępnij</label>
+                        <button class="btn-ghost" style="width:100%; margin-bottom:10px;" onclick="exportCard()">📸 Pobierz kartę osiągnięć (PNG)</button>
+
+                        <div class="modal-actions">
+                            <button class="btn-main" style="flex:1;" onclick="closeModal()">Gotowe</button>
+                        </div>
+                    </div>
+                </div>`;
+            document.getElementById('modal-root').innerHTML = html;
+        }
+
+        function setTheme(theme, btn) {
+            localStorage.setItem(THEME_KEY, theme);
+            applyTheme();
+            btn.parentElement.querySelectorAll('.range-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            updateUI();
+        }
+
+        function setAccent(accent, el) {
+            localStorage.setItem(ACCENT_KEY, accent);
+            applyTheme();
+            el.parentElement.querySelectorAll('.accent-dot').forEach(d => d.classList.remove('sel'));
+            el.classList.add('sel');
+            updateUI();
+        }
+
+        function saveAge(val) {
+            if (val && +val > 0 && +val < 120) localStorage.setItem(AGE_KEY, +val);
+            else localStorage.removeItem(AGE_KEY);
+        }
+
+        // ---- KARTA OSIĄGNIĘĆ (PNG przez Canvas) ----
+        function exportCard() {
+            const history = getHistory();
+            const canvas = document.createElement('canvas');
+            canvas.width = 1080; canvas.height = 1080;
+            const ctx = canvas.getContext('2d');
+            const accent = getComputedStyle(document.body).getPropertyValue('--primary').trim() || '#ff4500';
+
+            // Tło
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, 1080, 1080);
+            // Ramka
+            ctx.strokeStyle = accent; ctx.lineWidth = 8;
+            ctx.strokeRect(40, 40, 1000, 1000);
+
+            // Tytuł
+            ctx.fillStyle = accent;
+            ctx.font = 'bold 80px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🔥 IRON MODE', 540, 180);
+
+            // Statystyki
+            const totalKcal = history.reduce((s, e) => s + e.calories, 0);
+            const totalDist = totalDistance(history).toFixed(1);
+            const streak = calcStreak(history);
+            const earned = BADGES.filter(b => b.test(history)).length;
+
+            const stats = [
+                ['🔥 Spalone łącznie', `${totalKcal} kcal`],
+                ['🛣️ Dystans', `${totalDist} km`],
+                ['📅 Treningi', `${history.length}`],
+                ['⚡ Streak', `${streak} dni`],
+                ['🎖️ Odznaki', `${earned} / ${BADGES.length}`]
+            ];
+
+            ctx.textAlign = 'left';
+            stats.forEach(([label, val], i) => {
+                const y = 340 + i * 130;
+                ctx.fillStyle = '#888';
+                ctx.font = '40px Segoe UI, sans-serif';
+                ctx.fillText(label, 120, y);
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 60px Segoe UI, sans-serif';
+                ctx.textAlign = 'right';
+                ctx.fillText(val, 960, y);
+                ctx.textAlign = 'left';
+            });
+
+            // Ranga na dole
+            const rank = document.getElementById('rank-display').innerText;
+            ctx.fillStyle = accent;
+            ctx.font = 'bold 44px Segoe UI, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(rank, 540, 1010);
+
+            canvas.toBlob(blob => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `iron-mode-karta-${new Date().toISOString().split('T')[0]}.png`;
+                a.click();
+                URL.revokeObjectURL(url);
+                showToast("Karta osiągnięć pobrana 📸");
+            });
+        }
+
+        // ═══════════ SYNCHRONIZACJA W CHMURZE (Supabase) ═══════════
+        function cloudConfigured() {
+            return SUPABASE_URL && SUPABASE_ANON_KEY && typeof window.supabase !== 'undefined';
+        }
+
+        async function initCloud() {
+            const notConf = document.getElementById('cloud-not-configured');
+            const loggedOut = document.getElementById('cloud-logged-out');
+            const loggedIn = document.getElementById('cloud-logged-in');
+
+            if (!cloudConfigured()) {
+                // Klucze niewpisane — pokaż instrukcję
+                notConf.classList.remove('hidden');
+                loggedOut.classList.add('hidden');
+                loggedIn.classList.add('hidden');
+                return;
+            }
+
+            notConf.classList.add('hidden');
+            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+            // Sprawdź istniejącą sesję
+            const { data: { session } } = await sb.auth.getSession();
+            if (session) {
+                cloudUser = session.user;
+                showLoggedIn();
+                await cloudPull(true); // ciche pobranie przy starcie
+            } else {
+                showLoggedOut();
+            }
+
+            // Reaguj na zmiany logowania (np. po odświeżeniu tokenu)
+            sb.auth.onAuthStateChange((_event, session) => {
+                cloudUser = session ? session.user : null;
+                cloudUser ? showLoggedIn() : showLoggedOut();
+            });
+        }
+
+        function showLoggedOut() {
+            document.getElementById('cloud-logged-out').classList.remove('hidden');
+            document.getElementById('cloud-logged-in').classList.add('hidden');
+        }
+
+        function showLoggedIn() {
+            document.getElementById('cloud-logged-out').classList.add('hidden');
+            document.getElementById('cloud-logged-in').classList.remove('hidden');
+            document.getElementById('cloud-user-email').innerText = cloudUser?.email || '';
+        }
+
+        async function cloudSignUp() {
+            if (!sb) return;
+            const email = document.getElementById('cloud-email').value.trim();
+            const password = document.getElementById('cloud-pass').value;
+            if (!email || password.length < 6) return showToast("Podaj e-mail i hasło (min. 6 znaków)");
+            const { error } = await sb.auth.signUp({ email, password });
+            if (error) return showToast("Błąd: " + error.message);
+            showToast("Konto utworzone — możesz się zalogować ✅");
+        }
+
+        async function cloudSignIn() {
+            if (!sb) return;
+            const email = document.getElementById('cloud-email').value.trim();
+            const password = document.getElementById('cloud-pass').value;
+            if (!email || !password) return showToast("Podaj e-mail i hasło");
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) return showToast("Błąd logowania: " + error.message);
+            cloudUser = data.user;
+            showLoggedIn();
+            showToast("Zalogowano ☁️");
+            await cloudPull(true);
+        }
+
+        async function cloudSignOut() {
+            if (!sb) return;
+            await sb.auth.signOut();
+            cloudUser = null;
+            showLoggedOut();
+            showToast("Wylogowano");
+        }
+
+        function setCloudStatus(msg) {
+            const el = document.getElementById('cloud-sync-status');
+            if (el) el.innerText = msg;
+        }
+
+        // Wyślij lokalną historię do chmury (scala: chmura + lokalne, bez duplikatów)
+        async function cloudPush() {
+            if (!sb || !cloudUser) return showToast("Najpierw się zaloguj");
+            setCloudStatus("Wysyłanie...");
+            const history = getHistory();
+            // Zapisujemy każdy trening jako osobny wiersz (id = id treningu)
+            const rows = history.map(e => ({ id: e.id, user_id: cloudUser.id, data: e, updated_at: new Date().toISOString() }));
+            const { error } = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
+            if (error) { setCloudStatus("Błąd: " + error.message); return; }
+            // Wyślij też ustawienia (waga, cel) jako specjalny wiersz
+            await sb.from('workouts').upsert([{
+                id: 0, user_id: cloudUser.id,
+                data: { _settings: true, weight: localStorage.getItem(WEIGHT_KEY), goal: getGoal() },
+                updated_at: new Date().toISOString()
+            }], { onConflict: 'id' });
+            setCloudStatus(`✅ Wysłano ${rows.length} treningów (${new Date().toLocaleTimeString()})`);
+            showToast("Wysłano do chmury ⬆️");
+        }
+
+        // Pobierz z chmury i scal z lokalnymi danymi
+        async function cloudPull(silent) {
+            if (!sb || !cloudUser) { if (!silent) showToast("Najpierw się zaloguj"); return; }
+            if (!silent) setCloudStatus("Pobieranie...");
+            const { data, error } = await sb.from('workouts').select('id, data');
+            if (error) { setCloudStatus("Błąd: " + error.message); return; }
+
+            const incoming = [];
+            data.forEach(row => {
+                if (row.id === 0 && row.data?._settings) {
+                    // Ustawienia
+                    if (row.data.weight) localStorage.setItem(WEIGHT_KEY, row.data.weight);
+                    if (row.data.goal) localStorage.setItem(GOAL_KEY, row.data.goal);
+                } else if (row.data) {
+                    incoming.push(row.data);
+                }
+            });
+
+            mergeHistory(incoming);
+            updateUI();
+            setCloudStatus(`✅ Zsynchronizowano ${incoming.length} treningów (${new Date().toLocaleTimeString()})`);
+            if (!silent) showToast("Pobrano z chmury ⬇️");
+        }
+
+        // Automatyczny push po każdej zmianie (jeśli zalogowany)
+        let cloudPushTimer;
+        function cloudAutoPush() {
+            if (!sb || !cloudUser) return;
+            clearTimeout(cloudPushTimer);
+            // Debounce 2s — by nie wysyłać przy każdej mikro-zmianie
+            cloudPushTimer = setTimeout(() => cloudPush(), 2000);
+        }
+
+        // ---- POMOCNICZE ----
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerHTML = Math.floor(progress * (end - start) + start);
+                if (progress < 1) window.requestAnimationFrame(step);
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+        }
+    </script>
 </body>
+
 </html>
