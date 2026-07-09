@@ -2116,23 +2116,33 @@ ${trackHr}          </Trackpoint>
             }
 
             notConf.classList.add('hidden');
-            sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-            // Sprawdź istniejącą sesję
-            const { data: { session } } = await sb.auth.getSession();
-            if (session) {
-                cloudUser = session.user;
-                showLoggedIn();
-                await cloudPull(true); // ciche pobranie przy starcie
-            } else {
+            try {
+                sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+                // Reaguj na zmiany logowania (rejestrujemy najpierw, by nie przegapić zdarzeń)
+                sb.auth.onAuthStateChange((_event, session) => {
+                    cloudUser = session ? session.user : null;
+                    cloudUser ? showLoggedIn() : showLoggedOut();
+                });
+
+                // Sprawdź istniejącą sesję (może rzucić np. gdy projekt uśpiony / token wygasł)
+                const { data: { session }, error } = await sb.auth.getSession();
+                if (error) throw error;
+
+                if (session) {
+                    cloudUser = session.user;
+                    showLoggedIn();
+                    await cloudPull(true); // ciche pobranie przy starcie
+                } else {
+                    showLoggedOut();
+                }
+            } catch (err) {
+                // Brak sieci / projekt uśpiony / nieważny token — zawsze pokaż formularz logowania
+                console.warn('Cloud init failed:', err);
+                cloudUser = null;
                 showLoggedOut();
             }
-
-            // Reaguj na zmiany logowania (np. po odświeżeniu tokenu)
-            sb.auth.onAuthStateChange((_event, session) => {
-                cloudUser = session ? session.user : null;
-                cloudUser ? showLoggedIn() : showLoggedOut();
-            });
         }
 
         function showLoggedOut() {
@@ -2187,16 +2197,36 @@ ${trackHr}          </Trackpoint>
             if (!sb || !cloudUser) return showToast("Najpierw się zaloguj");
             setCloudStatus("Wysyłanie...");
             const history = getHistory();
+
+            // Napraw brakujące/niepoprawne ID (starsze wpisy) — kolumna "id" nie może być NULL,
+            // a id=0 jest zarezerwowane dla wiersza z ustawieniami.
+            let repaired = false;
+            history.forEach(e => {
+                if (e.id === undefined || e.id === null || e.id === 0) {
+                    e.id = Date.now() + Math.floor(Math.random() * 100000);
+                    repaired = true;
+                }
+            });
+            if (repaired) localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+
             // Zapisujemy każdy trening jako osobny wiersz (id = id treningu)
-            const rows = history.map(e => ({ id: e.id, user_id: cloudUser.id, data: e, updated_at: new Date().toISOString() }));
-            const { error } = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
-            if (error) { setCloudStatus("Błąd: " + error.message); return; }
+            const rows = history
+                .filter(e => e.id !== undefined && e.id !== null && e.id !== 0)
+                .map(e => ({ id: e.id, user_id: cloudUser.id, data: e, updated_at: new Date().toISOString() }));
+
+            if (rows.length) {
+                const { error } = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
+                if (error) { setCloudStatus("Błąd: " + error.message); return; }
+            }
+
             // Wyślij też ustawienia (waga, cel) jako specjalny wiersz
-            await sb.from('workouts').upsert([{
+            const { error: setErr } = await sb.from('workouts').upsert([{
                 id: 0, user_id: cloudUser.id,
                 data: { _settings: true, weight: localStorage.getItem(WEIGHT_KEY), goal: getGoal() },
                 updated_at: new Date().toISOString()
             }], { onConflict: 'id' });
+            if (setErr) { setCloudStatus("Błąd: " + setErr.message); return; }
+
             setCloudStatus(`✅ Wysłano ${rows.length} treningów (${new Date().toLocaleTimeString()})`);
             showToast("Wysłano do chmury ⬆️");
         }
