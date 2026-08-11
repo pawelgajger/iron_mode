@@ -922,18 +922,14 @@
         // ---- MODEL MET oparty na Kompendium Aktywności Fizycznych 2024 ----
         // Wartości MET dobierane wg prędkości (km/h), zamiast jednej stałej.
         function metForWalk(speed, incline) {
-            // Baza wg prędkości marszu (Kompendium 2024)
-            let base;
-            if (speed < 3.2) base = 2.3;
-            else if (speed < 4.0) base = 2.8;
-            else if (speed < 4.5) base = 3.0;
-            else if (speed < 5.6) base = 3.8;
-            else if (speed < 6.4) base = 4.8;
-            else if (speed < 7.2) base = 5.5;
-            else if (speed < 8.0) base = 7.0;
-            else base = 8.5;
-            // Dodatek za nachylenie (bieżnia): ~0.6 MET na każdy 1% przy normalnym tempie
-            return base + incline * 0.6;
+            // Równanie ACSM dla chodu (dokładniej uwzględnia nachylenie niż stały dodatek):
+            //   VO2 [ml/kg/min] = 0.1·S + 1.8·S·G + 3.5,  MET = VO2 / 3.5
+            //   S = prędkość w m/min, G = nachylenie jako ułamek.
+            // Walidowane głównie do ~6.4 km/h — powyżej to nadal oszacowanie.
+            const S = (speed || 0) * 1000 / 60;   // km/h -> m/min
+            const G = (incline || 0) / 100;        // % -> ułamek
+            const vo2 = 0.1 * S + 1.8 * S * G + 3.5;
+            return vo2 / 3.5;
         }
 
         function metForRun(speed) {
@@ -1347,11 +1343,16 @@
             }).join('');
         }
 
-        function deleteEntry(id) {
+        async function deleteEntry(id) {
             if (!confirm("Na pewno usunąć ten trening?")) return;
             let history = getHistory().filter(e => e.id !== id);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
             updateUI();
+            // Usuń też wiersz z chmury, inaczej wróci przy kolejnej synchronizacji
+            if (sb && cloudUser) {
+                const { error } = await sb.from('workouts').delete().eq('id', id);
+                if (error) { showToast("Usunięto lokalnie, chmura: " + error.message); return; }
+            }
             showToast("Usunięto 🗑️");
         }
 
