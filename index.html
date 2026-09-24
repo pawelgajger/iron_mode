@@ -855,6 +855,14 @@
         <div id="tab-progress" class="tab-pane">
 
         <section class="chart-section main-card">
+            <!-- Przełącznik: który wykres pokazujemy -->
+            <div class="range-tabs" style="margin-bottom:14px;">
+                <button class="range-tab active" data-chart="calories" onclick="showChart('calories')">🔥 Kalorie</button>
+                <button class="range-tab" data-chart="acts" onclick="showChart('acts')">🥧 Aktywności</button>
+                <button class="range-tab" data-chart="weight" onclick="showChart('weight')">⚖️ Waga</button>
+            </div>
+
+            <div id="chart-view-calories" class="chart-view">
             <h3 id="chart-title">📈 Ostatnie 7 dni</h3>
             <div class="range-tabs">
                 <button class="range-tab active" data-range="7" onclick="setRange(7, this)">7 dni</button>
@@ -881,16 +889,17 @@
                 </select>
             </div>
             <canvas id="chart"></canvas>
-        </section>
+            </div><!-- /chart-view-calories -->
 
-        <section class="chart-section main-card">
-            <h3>🥧 Podział wg aktywności</h3>
-            <canvas id="pie-chart"></canvas>
-        </section>
+            <div id="chart-view-acts" class="chart-view hidden">
+                <h3>🥧 Podział wg aktywności</h3>
+                <canvas id="pie-chart"></canvas>
+            </div>
 
-        <section class="chart-section main-card">
-            <h3>⚖️ Trend wagi</h3>
-            <canvas id="weight-chart"></canvas>
+            <div id="chart-view-weight" class="chart-view hidden">
+                <h3>⚖️ Trend wagi</h3>
+                <canvas id="weight-chart"></canvas>
+            </div>
         </section>
 
         <!-- REKORDY OSOBISTE -->
@@ -1129,6 +1138,7 @@
         let myChart, pieChart;
         let selectedActivity = 'walk';
         let activeTab = 'today';     // today | progress | history | more
+        let activeChart = 'calories'; // calories | acts | weight
         let chartRange = 7;          // 7 | 30 | 365 dni albo 'custom'
         let chartOffset = 0;         // 0 = bieżący okres, 1 = jeden okres wstecz itd.
         let chartGroup = 'auto';     // auto | day | week | month
@@ -1305,11 +1315,17 @@
             document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
             window.scrollTo({ top: 0, behavior: 'smooth' });
             // Canvas w ukrytym panelu ma zerowy rozmiar — trzeba go przerysować po pokazaniu
-            if (name === 'progress') {
-                updateChart();
-                updatePieChart();
-                updateWeightChart();
-            }
+            if (name === 'progress') showChart(activeChart);
+        }
+
+        // Przełącza widoczny wykres w karcie „Postępy"
+        function showChart(name) {
+            activeChart = name;
+            document.querySelectorAll('.chart-view').forEach(v => v.classList.toggle('hidden', v.id !== 'chart-view-' + name));
+            document.querySelectorAll('.range-tab[data-chart]').forEach(b => b.classList.toggle('active', b.dataset.chart === name));
+            if (name === 'calories') updateChart();
+            else if (name === 'acts') updatePieChart();
+            else updateWeightChart();
         }
 
         function applyTheme() {
