@@ -151,6 +151,36 @@
             color: var(--primary);
         }
 
+        /* Wskaźnik synchronizacji w nagłówku */
+        .cloud-dot {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 20px;
+            padding: 5px 9px;
+            font-size: 12px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .cloud-dot .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+
+        .cloud-dot.on .dot {
+            background: #00d46a;
+        }
+
+        .cloud-dot.err .dot {
+            background: var(--gold);
+        }
+
         .weekly-badge {
             background: var(--primary);
             padding: 4px 12px;
@@ -820,7 +850,10 @@
     <div class="app">
         <header>
             <h1>🔥 IRON MODE</h1>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button id="cloud-dot" class="cloud-dot" onclick="showTab('more')"
+                    title="Chmura: niezalogowany" aria-label="Synchronizacja w chmurze"><span
+                        class="dot"></span>☁️</button>
                 <div id="weekly-status" class="weekly-badge">0 / 7000 kcal</div>
                 <button onclick="openSettings()"
                     style="background:var(--card2); border:1px solid var(--border); color:var(--text); width:36px; height:36px; border-radius:50%; cursor:pointer; font-size:16px;">⚙️</button>
@@ -2775,10 +2808,11 @@ ${trackHr}          </Trackpoint>
             const loggedIn = document.getElementById('cloud-logged-in');
 
             if (!cloudConfigured()) {
-                // Klucze niewpisane — pokaż instrukcję
+                // Klucze niewpisane — pokaż instrukcję, wskaźnik nie ma czego pokazywać
                 notConf.classList.remove('hidden');
                 loggedOut.classList.add('hidden');
                 loggedIn.classList.add('hidden');
+                document.getElementById('cloud-dot').classList.add('hidden');
                 return;
             }
 
@@ -2812,15 +2846,30 @@ ${trackHr}          </Trackpoint>
             }
         }
 
+        // Kropka w nagłówku: on = zsynchronizowano, err = błąd, off = niezalogowany
+        function setCloudDot(state) {
+            const el = document.getElementById('cloud-dot');
+            if (!el) return;
+            el.classList.remove('on', 'err');
+            if (state === 'on' || state === 'err') el.classList.add(state);
+            el.title = {
+                on: 'Chmura: zsynchronizowano',
+                err: 'Chmura: błąd synchronizacji',
+                off: 'Chmura: niezalogowany'
+            }[state] || '';
+        }
+
         function showLoggedOut() {
             document.getElementById('cloud-logged-out').classList.remove('hidden');
             document.getElementById('cloud-logged-in').classList.add('hidden');
+            setCloudDot('off');
         }
 
         function showLoggedIn() {
             document.getElementById('cloud-logged-out').classList.add('hidden');
             document.getElementById('cloud-logged-in').classList.remove('hidden');
             document.getElementById('cloud-user-email').innerText = cloudUser?.email || '';
+            setCloudDot('on');
         }
 
         async function cloudSignUp() {
@@ -2883,7 +2932,7 @@ ${trackHr}          </Trackpoint>
 
             if (rows.length) {
                 const { error } = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
-                if (error) { setCloudStatus("Błąd: " + error.message); return; }
+                if (error) { setCloudStatus("Błąd: " + error.message); setCloudDot('err'); return; }
             }
 
             // Wyślij też ustawienia (waga, cel) jako specjalny wiersz
@@ -2892,8 +2941,9 @@ ${trackHr}          </Trackpoint>
                 data: { _settings: true, weight: localStorage.getItem(WEIGHT_KEY), goal: getGoal() },
                 updated_at: new Date().toISOString()
             }], { onConflict: 'id' });
-            if (setErr) { setCloudStatus("Błąd: " + setErr.message); return; }
+            if (setErr) { setCloudStatus("Błąd: " + setErr.message); setCloudDot('err'); return; }
 
+            setCloudDot('on');
             setCloudStatus(`✅ Wysłano ${rows.length} treningów (${new Date().toLocaleTimeString()})`);
             showToast("Wysłano do chmury ⬆️");
         }
@@ -2903,7 +2953,7 @@ ${trackHr}          </Trackpoint>
             if (!sb || !cloudUser) { if (!silent) showToast("Najpierw się zaloguj"); return; }
             if (!silent) setCloudStatus("Pobieranie...");
             const { data, error } = await sb.from('workouts').select('id, data');
-            if (error) { setCloudStatus("Błąd: " + error.message); return; }
+            if (error) { setCloudStatus("Błąd: " + error.message); setCloudDot('err'); return; }
 
             const incoming = [];
             data.forEach(row => {
@@ -2918,6 +2968,7 @@ ${trackHr}          </Trackpoint>
 
             mergeHistory(incoming);
             updateUI();
+            setCloudDot('on');
             setCloudStatus(`✅ Zsynchronizowano ${incoming.length} treningów (${new Date().toLocaleTimeString()})`);
             if (!silent) showToast("Pobrano z chmury ⬇️");
         }
