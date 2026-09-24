@@ -80,8 +80,61 @@
         .app {
             width: 100%;
             max-width: 480px;
-            padding: 15px;
+            padding: 15px 15px 90px;
             box-sizing: border-box;
+        }
+
+        /* Zakładki: tylko aktywny panel jest widoczny */
+        .tab-pane {
+            display: none;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* Dolna nawigacja */
+        .tabbar {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            gap: 4px;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+            padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+            z-index: 60;
+        }
+
+        .tabbar button {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            background: none;
+            border: none;
+            color: var(--muted);
+            padding: 6px 2px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: color 0.2s, background 0.2s;
+        }
+
+        .tabbar button .ico {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .tabbar button.active {
+            color: var(--primary);
+            background: var(--card2);
         }
 
         header {
@@ -685,6 +738,9 @@
             </div>
         </header>
 
+        <!-- ══════════════ ZAKŁADKA: DZIŚ ══════════════ -->
+        <div id="tab-today" class="tab-pane active">
+
         <div id="rank-display">Ranga: IRON NOOB 🛡️</div>
 
         <!-- CEL TYGODNIOWY -->
@@ -697,37 +753,6 @@
                 <div id="goal-fill" class="goal-bar-fill"></div>
             </div>
             <div id="goal-text" style="font-size:12px; color:var(--muted); margin-top:6px;">0 / 7000 kcal</div>
-        </section>
-
-        <!-- STATYSTYKI -->
-        <section class="main-card">
-            <h3>📊 Statystyki</h3>
-            <div class="stats-grid">
-                <div class="stat-box">
-                    <div id="stat-streak" class="big">0</div>
-                    <div class="lbl">🔥 Streak (dni)</div>
-                </div>
-                <div class="stat-box">
-                    <div id="stat-total" class="big">0</div>
-                    <div class="lbl">Treningi razem</div>
-                </div>
-                <div class="stat-box">
-                    <div id="stat-dist" class="big">0</div>
-                    <div class="lbl">🛣️ Dystans (km)</div>
-                </div>
-            </div>
-        </section>
-
-        <!-- REKORDY OSOBISTE -->
-        <section class="main-card">
-            <h3>🏆 Rekordy osobiste</h3>
-            <div id="records-list"></div>
-        </section>
-
-        <!-- ODZNAKI -->
-        <section class="main-card">
-            <h3>🎖️ Odznaki</h3>
-            <div id="badges-grid" class="badges-grid"></div>
         </section>
 
         <!-- FORMULARZ -->
@@ -778,6 +803,30 @@
             </div>
         </section>
 
+        <!-- STATYSTYKI -->
+        <section class="main-card">
+            <h3>📊 Statystyki</h3>
+            <div class="stats-grid">
+                <div class="stat-box">
+                    <div id="stat-streak" class="big">0</div>
+                    <div class="lbl">🔥 Streak (dni)</div>
+                </div>
+                <div class="stat-box">
+                    <div id="stat-total" class="big">0</div>
+                    <div class="lbl">Treningi razem</div>
+                </div>
+                <div class="stat-box">
+                    <div id="stat-dist" class="big">0</div>
+                    <div class="lbl">🛣️ Dystans (km)</div>
+                </div>
+            </div>
+        </section>
+
+        </div><!-- /tab-today -->
+
+        <!-- ══════════════ ZAKŁADKA: POSTĘPY ══════════════ -->
+        <div id="tab-progress" class="tab-pane">
+
         <section class="chart-section main-card">
             <h3 id="chart-title">📈 Ostatnie 7 dni</h3>
             <div class="range-tabs">
@@ -817,10 +866,32 @@
             <canvas id="weight-chart"></canvas>
         </section>
 
+        <!-- REKORDY OSOBISTE -->
+        <section class="main-card">
+            <h3>🏆 Rekordy osobiste</h3>
+            <div id="records-list"></div>
+        </section>
+
+        <!-- ODZNAKI -->
+        <section class="main-card">
+            <h3>🎖️ Odznaki</h3>
+            <div id="badges-grid" class="badges-grid"></div>
+        </section>
+
+        </div><!-- /tab-progress -->
+
+        <!-- ══════════════ ZAKŁADKA: HISTORIA ══════════════ -->
+        <div id="tab-history" class="tab-pane">
+
         <section class="history-section main-card">
             <h3>📜 Historia aktywności</h3>
             <div id="history-list"></div>
         </section>
+
+        </div><!-- /tab-history -->
+
+        <!-- ══════════════ ZAKŁADKA: WIĘCEJ ══════════════ -->
+        <div id="tab-more" class="tab-pane">
 
         <!-- SYNCHRONIZACJA W CHMURZE -->
         <section class="main-card" id="cloud-section">
@@ -890,7 +961,17 @@
                 trening z historii poniżej (przycisk 📤 przy wpisie).</p>
             <div style="font-size:12px; color:var(--muted);">GPX = trasa • TCX = czas, tętno, kalorie</div>
         </section>
+
+        </div><!-- /tab-more -->
     </div>
+
+    <!-- Dolna nawigacja -->
+    <nav class="tabbar">
+        <button class="active" data-tab="today" onclick="showTab('today')"><span class="ico">🏠</span>Dziś</button>
+        <button data-tab="progress" onclick="showTab('progress')"><span class="ico">📊</span>Postępy</button>
+        <button data-tab="history" onclick="showTab('history')"><span class="ico">📜</span>Historia</button>
+        <button data-tab="more" onclick="showTab('more')"><span class="ico">⚙️</span>Więcej</button>
+    </nav>
 
     <!-- Kontener na modale (edycja wpisu / ustawienia) -->
     <div id="modal-root"></div>
@@ -952,6 +1033,7 @@
         const ACCENT_KEY = 'ironAccent';
         let myChart, pieChart;
         let selectedActivity = 'walk';
+        let activeTab = 'today';     // today | progress | history | more
         let chartRange = 7;          // 7 | 30 | 365 dni albo 'custom'
         let chartOffset = 0;         // 0 = bieżący okres, 1 = jeden okres wstecz itd.
         let chartGroup = 'auto';     // auto | day | week | month
@@ -1064,6 +1146,20 @@
             updateUI();
             registerPWA();
             initCloud();
+        }
+
+        // ---- NAWIGACJA ZAKŁADEK ----
+        function showTab(name) {
+            activeTab = name;
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+            document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            // Canvas w ukrytym panelu ma zerowy rozmiar — trzeba go przerysować po pokazaniu
+            if (name === 'progress') {
+                updateChart();
+                updatePieChart();
+                updateWeightChart();
+            }
         }
 
         function applyTheme() {
