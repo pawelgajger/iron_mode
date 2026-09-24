@@ -525,6 +525,42 @@
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
         }
 
+        /* Kafel podsumowania dnia */
+        .today-hero {
+            text-align: center;
+        }
+
+        .today-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+            color: var(--muted);
+        }
+
+        .today-val {
+            font-size: 52px;
+            font-weight: 900;
+            color: var(--primary);
+            line-height: 1.1;
+        }
+
+        .today-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        .today-quick {
+            display: flex;
+            gap: 8px;
+        }
+
+        .today-quick button {
+            flex: 1;
+            margin: 0;
+        }
+
         /* Pływający przycisk dodawania treningu */
         .fab-wrap {
             position: fixed;
@@ -773,6 +809,14 @@
         <div id="tab-today" class="tab-pane active">
 
         <div id="rank-display">Ranga: IRON NOOB 🛡️</div>
+
+        <!-- PODSUMOWANIE DNIA -->
+        <section class="main-card today-hero">
+            <div class="today-label">Dziś spalone</div>
+            <div id="today-kcal" class="today-val">0</div>
+            <div class="today-sub">kcal • <span id="today-count">brak treningów</span></div>
+            <div id="today-quick" class="today-quick"></div>
+        </section>
 
         <!-- CEL TYGODNIOWY -->
         <section class="main-card goal-wrap">
@@ -1199,6 +1243,36 @@
             initCloud();
         }
 
+        // ---- PODSUMOWANIE DNIA ----
+        // Polska odmiana: 1 trening, 2-4 treningi, 5+ treningów
+        function plWorkouts(n) {
+            if (n === 0) return 'brak treningów';
+            if (n === 1) return '1 trening';
+            const ones = n % 10, tens = n % 100;
+            if (ones >= 2 && ones <= 4 && !(tens >= 12 && tens <= 14)) return `${n} treningi`;
+            return `${n} treningów`;
+        }
+
+        function updateToday() {
+            const history = getHistory();
+            const todayStr = new Date().toDateString();
+            const todays = history.filter(e => new Date(e.date).toDateString() === todayStr);
+            const kcal = todays.reduce((sum, e) => sum + e.calories, 0);
+
+            document.getElementById('today-kcal').innerText = kcal;
+            document.getElementById('today-count').innerText = plWorkouts(todays.length);
+
+            const quick = document.getElementById('today-quick');
+            quick.innerHTML = `<button class="btn-main" onclick="openAddModal()">+ Dodaj trening</button>` +
+                (history.length ? `<button class="btn-ghost" onclick="quickRepeatLast()">🔁 Powtórz</button>` : '');
+        }
+
+        // Powtórzenie ostatniego treningu z ekranu „Dziś" — wynik pokazujemy w modalu
+        function quickRepeatLast() {
+            openAddModal();
+            repeatLast();
+        }
+
         // ---- MODAL DODAWANIA TRENINGU ----
         function openAddModal() {
             resetAddForm();
@@ -1498,6 +1572,7 @@
 
         function updateUI() {
             renderHistory();
+            updateToday();
             updateWeeklyStatus();
             updateStats();
             updateGoal();
