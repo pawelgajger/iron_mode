@@ -23,7 +23,7 @@
             --card2: #1d1d1d;
             --text: #ffffff;
             --border: #2a2a2a;
-            --muted: #888;
+            --muted: #9a9a9a;
             --gold: #ffaa00;
         }
 
@@ -34,7 +34,7 @@
             --card2: #f0f0f2;
             --text: #1a1a1a;
             --border: #e0e0e0;
-            --muted: #777;
+            --muted: #5f5f5f;
         }
 
         /* Akcenty kolorystyczne */
@@ -72,7 +72,7 @@
             font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
             background: var(--bg);
             color: var(--text);
-            line-height: 1.4;
+            line-height: 1.5;
             display: flex;
             justify-content: center;
         }
@@ -124,7 +124,7 @@
 
         label {
             display: block;
-            font-size: 10px;
+            font-size: 11px;
             color: var(--muted);
             margin-bottom: 4px;
             text-transform: uppercase;
@@ -147,7 +147,7 @@
             box-sizing: border-box;
             background: var(--card2);
             border: 1px solid var(--border);
-            color: #fff;
+            color: var(--text);
             padding: 12px;
             border-radius: 10px;
             margin-bottom: 15px;
@@ -160,8 +160,12 @@
         }
 
         input[type="date"]::-webkit-calendar-picker-indicator {
-            filter: invert(1);
             cursor: pointer;
+        }
+
+        /* Ikona kalendarza jest ciemna — rozjaśniamy ją tylko w motywie ciemnym */
+        body:not(.light) input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
         }
 
         input:focus,
@@ -304,8 +308,8 @@
         }
 
         .stat-box .lbl {
-            font-size: 9px;
-            color: #777;
+            font-size: 11px;
+            color: var(--muted);
             text-transform: uppercase;
             font-weight: bold;
             margin-top: 4px;
@@ -335,9 +339,9 @@
         .goal-edit {
             background: none;
             border: none;
-            color: #666;
+            color: var(--muted);
             cursor: pointer;
-            font-size: 11px;
+            font-size: 12px;
             text-decoration: underline;
         }
 
@@ -368,7 +372,7 @@
         .edit-btn {
             background: var(--card2);
             border: none;
-            color: #666;
+            color: var(--muted);
             width: 28px;
             height: 28px;
             border-radius: 50%;
@@ -551,7 +555,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            font-size: 11px;
+            font-size: 12px;
             color: var(--muted);
             margin-bottom: 10px;
         }
@@ -560,7 +564,7 @@
             width: auto;
             margin: 0;
             padding: 4px 6px;
-            font-size: 11px;
+            font-size: 12px;
             background: var(--card2);
             border: 1px solid var(--border);
             color: var(--muted);
@@ -639,7 +643,7 @@
 
         .warn-text {
             color: var(--gold);
-            font-size: 11px;
+            font-size: 12px;
             margin: -8px 0 12px;
             display: none;
         }
@@ -692,7 +696,7 @@
             <div class="goal-bar-bg">
                 <div id="goal-fill" class="goal-bar-fill"></div>
             </div>
-            <div id="goal-text" style="font-size:11px; color:#777; margin-top:6px;">0 / 7000 kcal</div>
+            <div id="goal-text" style="font-size:12px; color:var(--muted); margin-top:6px;">0 / 7000 kcal</div>
         </section>
 
         <!-- STATYSTYKI -->
@@ -845,7 +849,7 @@
                 <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:12px;">
                     <div>
                         <div style="font-size:13px; font-weight:bold;">🟢 Połączono</div>
-                        <div id="cloud-user-email" style="font-size:11px; color:var(--muted);"></div>
+                        <div id="cloud-user-email" style="font-size:12px; color:var(--muted);"></div>
                     </div>
                     <button class="btn-ghost" style="flex:0; padding:8px 14px;"
                         onclick="cloudSignOut()">Wyloguj</button>
@@ -855,7 +859,7 @@
                     <button class="btn-ghost" onclick="cloudPull()">⬇️ Pobierz z chmury</button>
                 </div>
                 <div id="cloud-sync-status"
-                    style="font-size:11px; color:var(--muted); margin-top:8px; text-align:center;"></div>
+                    style="font-size:12px; color:var(--muted); margin-top:8px; text-align:center;"></div>
             </div>
         </section>
 
@@ -882,9 +886,9 @@
         <!-- EKSPORT SPORTOWY (Strava/Garmin) -->
         <section class="main-card">
             <h3>🛰️ Eksport sportowy</h3>
-            <p style="font-size:11px; color:#666; margin-top:0;">Pliki zgodne ze Strava / Garmin Connect. Wybierz
+            <p style="font-size:12px; color:var(--muted); margin-top:0;">Pliki zgodne ze Strava / Garmin Connect. Wybierz
                 trening z historii poniżej (przycisk 📤 przy wpisie).</p>
-            <div style="font-size:11px; color:#555;">GPX = trasa • TCX = czas, tętno, kalorie</div>
+            <div style="font-size:12px; color:var(--muted);">GPX = trasa • TCX = czas, tętno, kalorie</div>
         </section>
     </div>
 
@@ -1402,7 +1406,7 @@
             const history = getHistory().slice(0, 8);
 
             if (!history.length) {
-                list.innerHTML = '<div style="color:#555; font-size:13px; padding:10px 0;">Brak treningów. Zacznij teraz! 💪</div>';
+                list.innerHTML = '<div style="color:var(--muted); font-size:13px; padding:10px 0;">Brak treningów. Zacznij teraz! 💪</div>';
                 return;
             }
 
@@ -1416,7 +1420,7 @@
                         <span class="history-icon">${act.icon}</span>
                         <div>
                             <div style="font-size: 13px; font-weight: bold;">${new Date(e.date).toLocaleDateString()}</div>
-                            <div style="font-size: 11px; color: #555;">${act.name}${durTxt}${distTxt}</div>
+                            <div style="font-size: 12px; color: var(--muted);">${act.name}${durTxt}${distTxt}</div>
                         </div>
                     </div>
                     <div class="action-btns">
@@ -1874,7 +1878,7 @@
             const history = getHistory();
             const list = document.getElementById('records-list');
             if (!history.length) {
-                list.innerHTML = '<div style="color:#555; font-size:13px; padding:8px 0;">Brak rekordów — dodaj pierwszy trening 💪</div>';
+                list.innerHTML = '<div style="color:var(--muted); font-size:13px; padding:8px 0;">Brak rekordów — dodaj pierwszy trening 💪</div>';
                 return;
             }
 
@@ -2245,7 +2249,7 @@ ${trackHr}          </Trackpoint>
 
                         <label>🎂 Wiek (dla stref tętna)</label>
                         <input id="set-age" type="number" value="${age}" placeholder="np. 30" onchange="saveAge(this.value)">
-                        <p style="font-size:11px; color:var(--muted); margin-top:-8px;">Strefy liczone z HRmax = 220 − wiek. Puste = wartości domyślne.</p>
+                        <p style="font-size:12px; color:var(--muted); margin-top:-8px;">Strefy liczone z HRmax = 220 − wiek. Puste = wartości domyślne.</p>
 
                         <label>🎁 Udostępnij</label>
                         <button class="btn-ghost" style="width:100%; margin-bottom:10px;" onclick="exportCard()">📸 Pobierz kartę osiągnięć (PNG)</button>
