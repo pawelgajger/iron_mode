@@ -398,6 +398,28 @@
             text-decoration: underline;
         }
 
+        /* Nagłówek miesiąca w historii */
+        .history-month {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin: 18px 0 2px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .history-month:first-child {
+            margin-top: 2px;
+        }
+
+        .list-summary {
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
         .history-item {
             display: flex;
             justify-content: space-between;
@@ -921,7 +943,11 @@
 
         <section class="history-section main-card">
             <h3>📜 Historia aktywności</h3>
+            <select id="history-filter" onchange="setHistoryFilter(this.value)"></select>
+            <div id="history-summary" class="list-summary"></div>
             <div id="history-list"></div>
+            <button id="history-more" class="btn-ghost hidden" style="width:100%; margin-top:12px;"
+                onclick="showMoreHistory()">Pokaż więcej</button>
         </section>
 
         </div><!-- /tab-history -->
@@ -1139,6 +1165,9 @@
         let selectedActivity = 'walk';
         let activeTab = 'today';     // today | progress | history | more
         let activeChart = 'calories'; // calories | acts | weight
+        const HISTORY_PAGE = 15;     // ile wpisów historii doładowujemy naraz
+        let historyFilter = 'all';
+        let historyLimit = HISTORY_PAGE;
         let chartRange = 7;          // 7 | 30 | 365 dni albo 'custom'
         let chartOffset = 0;         // 0 = bieżący okres, 1 = jeden okres wstecz itd.
         let chartGroup = 'auto';     // auto | day | week | month
@@ -1665,25 +1694,70 @@
         }
 
         // ---- HISTORIA ----
+        function setHistoryFilter(value) {
+            historyFilter = value;
+            historyLimit = HISTORY_PAGE;
+            renderHistory();
+        }
+
+        function showMoreHistory() {
+            historyLimit += HISTORY_PAGE;
+            renderHistory();
+        }
+
+        // Lista aktywności do filtra — tylko te, które faktycznie występują w historii
+        function renderHistoryFilter(used) {
+            const sel = document.getElementById('history-filter');
+            const html = ['<option value="all">Wszystkie aktywności</option>'].concat(
+                used.map(key => {
+                    const a = ACTIVITIES[key] || { icon: '🔥', name: key };
+                    return `<option value="${key}">${a.icon} ${a.name}</option>`;
+                })
+            ).join('');
+            if (sel.innerHTML !== html) sel.innerHTML = html;
+            sel.value = historyFilter;
+        }
+
         function renderHistory() {
             const list = document.getElementById('history-list');
-            const history = getHistory().slice(0, 8);
+            const summary = document.getElementById('history-summary');
+            const moreBtn = document.getElementById('history-more');
+            const all = getHistory();
 
-            if (!history.length) {
-                list.innerHTML = '<div style="color:var(--muted); font-size:13px; padding:10px 0;">Brak treningów. Zacznij teraz! 💪</div>';
+            const used = [...new Set(all.map(e => e.activity || 'walk'))];
+            if (historyFilter !== 'all' && !used.includes(historyFilter)) historyFilter = 'all';
+            renderHistoryFilter(used);
+
+            const filtered = historyFilter === 'all'
+                ? all
+                : all.filter(e => (e.activity || 'walk') === historyFilter);
+
+            if (!filtered.length) {
+                list.innerHTML = `<div style="color:var(--muted); font-size:13px; padding:10px 0;">${all.length ? 'Brak treningów dla wybranej aktywności.' : 'Brak treningów. Zacznij teraz! 💪'}</div>`;
+                summary.innerText = '';
+                moreBtn.classList.add('hidden');
                 return;
             }
 
-            list.innerHTML = history.map(e => {
+            const shown = filtered.slice(0, historyLimit);
+            summary.innerText = `${plWorkouts(filtered.length)} · ${filtered.reduce((s, e) => s + e.calories, 0)} kcal`;
+
+            let month = '';
+            list.innerHTML = shown.map(e => {
+                const d = new Date(e.date);
+                const label = `${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`;
+                const header = label === month ? '' : `<div class="history-month">${label}</div>`;
+                month = label;
+
                 const act = ACTIVITIES[e.activity] || { icon: '🔥', name: 'Trening' };
                 const distTxt = e.distance ? ` • ${e.distance} km` : '';
                 const durTxt = e.duration ? ` • ${e.duration} min` : '';
-                return `
+                return `${header}
                 <div class="history-item">
                     <div style="display:flex; align-items:center;">
                         <span class="history-icon">${act.icon}</span>
                         <div>
-                            <div style="font-size: 13px; font-weight: bold;">${new Date(e.date).toLocaleDateString()}</div>
+                            <div style="font-size: 13px; font-weight: bold;">${d.toLocaleDateString()}</div>
                             <div style="font-size: 12px; color: var(--muted);">${act.name}${durTxt}${distTxt}</div>
                         </div>
                     </div>
@@ -1695,6 +1769,10 @@
                     </div>
                 </div>`;
             }).join('');
+
+            const rest = filtered.length - shown.length;
+            moreBtn.classList.toggle('hidden', rest <= 0);
+            moreBtn.innerText = `Pokaż więcej (${rest})`;
         }
 
         async function deleteEntry(id) {
@@ -1771,6 +1849,8 @@
 
         // ---- WYKRES SŁUPKOWY z zakresem ----
         const MONTHS_SHORT = ['Sty', 'Lut', 'Mar', 'Kwi', 'Maj', 'Cze', 'Lip', 'Sie', 'Wrz', 'Paź', 'Lis', 'Gru'];
+        const MONTHS_FULL = ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+            'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'];
         const DAYS_SHORT = ['Nie', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
         const DAY_MS = 86400000;
 
