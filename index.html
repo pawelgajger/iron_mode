@@ -1106,6 +1106,9 @@
     <!-- Kontener na modale (edycja wpisu / ustawienia) -->
     <div id="modal-root"></div>
 
+    <!-- Kontener na okna dialogowe (potwierdzenia, pytania) -->
+    <div id="dialog-root"></div>
+
     <div id="toast" class="toast"></div>
 
     <script>
@@ -1551,13 +1554,15 @@
             };
         }
 
-        function calculate() {
+        async function calculate() {
             const v = readFormValues();
             const selectedDate = document.getElementById('workout-date').value;
 
             if (!v.w || !v.t || !selectedDate) return showToast("Wypełnij wagę, czas i datę!");
             if (!validateInputs()) {
-                if (!confirm("Niektóre wartości wyglądają nierealnie. Zapisać mimo to?")) return;
+                const ok = await askConfirm('Nietypowe wartości',
+                    'Niektóre wartości wyglądają nierealnie. Zapisać mimo to?', 'Zapisz');
+                if (!ok) return;
             }
 
             localStorage.setItem(WEIGHT_KEY, v.w);
@@ -1659,13 +1664,13 @@
             document.getElementById('goal-text').innerText = `${total} / ${goal} kcal (${pct}%)`;
         }
 
-        function editGoal() {
-            const newGoal = prompt("Tygodniowy cel kalorii:", getGoal());
-            if (newGoal !== null && !isNaN(newGoal) && +newGoal > 0) {
-                localStorage.setItem(GOAL_KEY, parseInt(newGoal));
-                updateUI();
-                showToast("Cel zaktualizowany 🎯");
-            }
+        async function editGoal() {
+            const newGoal = await askText('🎯 Cel tygodniowy', 'Kalorie na tydzień', getGoal(), 'number');
+            if (newGoal === null) return;
+            if (isNaN(newGoal) || +newGoal <= 0) return showToast("Podaj liczbę większą od zera");
+            localStorage.setItem(GOAL_KEY, parseInt(newGoal));
+            updateUI();
+            showToast("Cel zaktualizowany 🎯");
         }
 
         // ---- STATYSTYKI ----
@@ -1776,7 +1781,8 @@
         }
 
         async function deleteEntry(id) {
-            if (!confirm("Na pewno usunąć ten trening?")) return;
+            const ok = await askConfirm('Usunąć trening?', 'Tej operacji nie można cofnąć.', 'Usuń');
+            if (!ok) return;
             let history = getHistory().filter(e => e.id !== id);
             localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
             updateUI();
@@ -1845,6 +1851,64 @@
 
         function closeModal() {
             document.getElementById('modal-root').innerHTML = '';
+        }
+
+        // ---- OKNA DIALOGOWE (zamiast natywnych prompt/confirm) ----
+        // Natywne okna wyglądają obco w zainstalowanym PWA i bywają zawodne na iOS.
+        let dialogResolve = null;
+
+        function closeDialog(value) {
+            document.getElementById('dialog-root').innerHTML = '';
+            const resolve = dialogResolve;
+            dialogResolve = null;
+            if (resolve) resolve(value);
+        }
+
+        function openDialog(inner) {
+            return new Promise(resolve => {
+                dialogResolve = resolve;
+                document.getElementById('dialog-root').innerHTML = `
+                    <div class="modal-overlay" style="z-index:300;" onclick="if(event.target===this)closeDialog(null)">
+                        <div class="modal">${inner}</div>
+                    </div>`;
+                const input = document.getElementById('dialog-input');
+                if (input) { input.focus(); input.select(); }
+            });
+        }
+
+        function askConfirm(title, message, confirmLabel = 'Potwierdź') {
+            return openDialog(`
+                <h3>${title}</h3>
+                <p style="font-size:13px; color:var(--muted); margin-top:0;">${message}</p>
+                <div class="modal-actions">
+                    <button class="btn-ghost" onclick="closeDialog(false)">Anuluj</button>
+                    <button class="btn-main" style="flex:1;" onclick="closeDialog(true)">${confirmLabel}</button>
+                </div>`);
+        }
+
+        function askText(title, label, value = '', type = 'text') {
+            const safe = String(value).replace(/"/g, '&quot;');
+            return openDialog(`
+                <h3>${title}</h3>
+                <label>${label}</label>
+                <input id="dialog-input" type="${type}" value="${safe}"
+                       onkeydown="if(event.key==='Enter')closeDialog(this.value)">
+                <div class="modal-actions">
+                    <button class="btn-ghost" onclick="closeDialog(null)">Anuluj</button>
+                    <button class="btn-main" style="flex:1;"
+                            onclick="closeDialog(document.getElementById('dialog-input').value)">Zapisz</button>
+                </div>`);
+        }
+
+        function askChoice(title, message, options) {
+            const buttons = options.map(([value, label]) =>
+                `<button class="btn-ghost" style="width:100%; margin-bottom:8px;" onclick="closeDialog('${value}')">${label}</button>`
+            ).join('');
+            return openDialog(`
+                <h3>${title}</h3>
+                <p style="font-size:13px; color:var(--muted); margin-top:0;">${message}</p>
+                ${buttons}
+                <button class="btn-ghost" style="width:100%;" onclick="closeDialog(null)">Anuluj</button>`);
         }
 
         // ---- WYKRES SŁUPKOWY z zakresem ----
@@ -2317,16 +2381,18 @@
         }
 
         // ---- EKSPORT SPORTOWY: GPX + TCX ----
-        function exportActivity(id) {
+        async function exportActivity(id) {
             const entry = getHistory().find(e => e.id === id);
             if (!entry) return;
             const act = ACTIVITIES[entry.activity] || { name: 'Workout' };
 
-            // Wybór formatu
-            const choice = prompt(`Eksport "${act.name}":\n\nWpisz 1 = GPX (trasa)\nWpisz 2 = TCX (czas/HR/kalorie)`, "2");
-            if (choice === null) return;
+            const choice = await askChoice(`📤 Eksport: ${act.name}`, 'Wybierz format pliku.', [
+                ['tcx', '📊 TCX — czas, tętno, kalorie'],
+                ['gpx', '🗺️ GPX — trasa']
+            ]);
+            if (!choice) return;
 
-            if (choice.trim() === '1') exportGPX(entry, act);
+            if (choice === 'gpx') exportGPX(entry, act);
             else exportTCX(entry, act);
         }
 
@@ -2524,12 +2590,12 @@ ${trackHr}          </Trackpoint>
             area.innerHTML = html;
         }
 
-        function saveTemplate() {
+        async function saveTemplate() {
             const v = readFormValues();
             if (!v.w || !v.t) return showToast("Wypełnij najpierw wagę i czas!");
             const act = ACTIVITIES[v.activity];
             const defName = `${act.name}${v.speed ? ' ' + v.speed + 'km/h' : ''} ${v.t}min`;
-            const name = prompt("Nazwa szablonu:", defName);
+            const name = await askText('⭐ Nowy szablon', 'Nazwa szablonu', defName);
             if (!name) return;
             const templates = getTemplates();
             templates.push({ name, activity: v.activity, t: v.t, hr: v.hr, speed: v.speed, incline: v.incline, intensity: v.intensity });
