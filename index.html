@@ -469,7 +469,7 @@
 
         .toast {
             position: fixed;
-            bottom: 20px;
+            bottom: calc(92px + env(safe-area-inset-bottom));
             left: 50%;
             transform: translateX(-50%);
             background: var(--primary);
@@ -520,7 +520,38 @@
             padding: 22px;
             width: 100%;
             max-width: 380px;
+            max-height: 90vh;
+            overflow-y: auto;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+
+        /* Pływający przycisk dodawania treningu */
+        .fab-wrap {
+            position: fixed;
+            bottom: calc(80px + env(safe-area-inset-bottom));
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 16px;
+            pointer-events: none;
+            z-index: 70;
+        }
+
+        .fab {
+            pointer-events: auto;
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            border: none;
+            background: var(--primary-grad);
+            color: #fff;
+            font-size: 30px;
+            line-height: 1;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
         }
 
         .modal h3 {
@@ -755,54 +786,6 @@
             <div id="goal-text" style="font-size:12px; color:var(--muted); margin-top:6px;">0 / 7000 kcal</div>
         </section>
 
-        <!-- FORMULARZ -->
-        <section class="panel main-card">
-            <!-- Szybkie dodawanie / szablony -->
-            <div id="templates-area"></div>
-
-            <label>Typ aktywności</label>
-            <div id="activity-picker" class="activity-picker"></div>
-
-            <label>📅 Data treningu</label>
-            <input id="workout-date" type="date">
-
-            <div class="input-grid">
-                <div class="field">
-                    <label>⚖️ Twoja Waga (kg)</label>
-                    <input id="weight" type="number" step="0.1" oninput="validateInputs()">
-                </div>
-                <div class="field">
-                    <label>⏱️ Czas (min)</label>
-                    <input id="time" type="number" placeholder="60" oninput="validateInputs()">
-                </div>
-            </div>
-
-            <!-- Pola dynamiczne per aktywność -->
-            <div id="dynamic-fields"></div>
-
-            <label>❤️ Średnie tętno (HR) <span style="color:var(--muted);">— opcjonalne</span></label>
-            <input id="hr" type="number" placeholder="np. 125" oninput="validateInputs()">
-
-            <div id="validation-warning" class="warn-text"></div>
-
-            <button id="submit-btn" class="btn-main" onclick="calculate()">DODAJ TRENING 🔥</button>
-            <button class="btn-ghost" style="width:100%; margin-top:10px;" onclick="saveTemplate()">⭐ Zapisz jako
-                szablon</button>
-        </section>
-
-        <section class="results-grid">
-            <div class="res-card">
-                <small>SPALONE</small>
-                <div id="calories" class="val">0</div>
-                <small>kcal</small>
-            </div>
-            <div class="res-card">
-                <small>STREFA</small>
-                <div id="zone" class="val-sm">—</div>
-                <small id="epoc">Afterburn: +0</small>
-            </div>
-        </section>
-
         <!-- STATYSTYKI -->
         <section class="main-card">
             <h3>📊 Statystyki</h3>
@@ -972,6 +955,74 @@
         <button data-tab="history" onclick="showTab('history')"><span class="ico">📜</span>Historia</button>
         <button data-tab="more" onclick="showTab('more')"><span class="ico">⚙️</span>Więcej</button>
     </nav>
+
+    <!-- Pływający przycisk: dodaj trening -->
+    <div class="fab-wrap">
+        <button class="fab" onclick="openAddModal()" title="Dodaj trening" aria-label="Dodaj trening">+</button>
+    </div>
+
+    <!-- MODAL: DODAWANIE TRENINGU -->
+    <div id="add-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeAddModal()">
+        <div class="modal">
+            <h3>🔥 Nowy trening</h3>
+
+            <div id="add-form">
+                <!-- Szybkie dodawanie / szablony -->
+                <div id="templates-area"></div>
+
+                <label>Typ aktywności</label>
+                <div id="activity-picker" class="activity-picker"></div>
+
+                <label>📅 Data treningu</label>
+                <input id="workout-date" type="date">
+
+                <div class="input-grid">
+                    <div class="field">
+                        <label>⚖️ Twoja Waga (kg)</label>
+                        <input id="weight" type="number" step="0.1" oninput="validateInputs()">
+                    </div>
+                    <div class="field">
+                        <label>⏱️ Czas (min)</label>
+                        <input id="time" type="number" placeholder="60" oninput="validateInputs()">
+                    </div>
+                </div>
+
+                <!-- Pola dynamiczne per aktywność -->
+                <div id="dynamic-fields"></div>
+
+                <label>❤️ Średnie tętno (HR) <span style="color:var(--muted);">— opcjonalne</span></label>
+                <input id="hr" type="number" placeholder="np. 125" oninput="validateInputs()">
+
+                <div id="validation-warning" class="warn-text"></div>
+
+                <button id="submit-btn" class="btn-main" onclick="calculate()">DODAJ TRENING 🔥</button>
+                <div class="modal-actions" style="margin-top:10px;">
+                    <button class="btn-ghost" onclick="saveTemplate()">⭐ Szablon</button>
+                    <button class="btn-ghost" onclick="closeAddModal()">Anuluj</button>
+                </div>
+            </div>
+
+            <!-- Wynik pokazywany w tym samym oknie, zaraz po obliczeniu -->
+            <div id="add-result" class="hidden">
+                <div class="results-grid">
+                    <div class="res-card">
+                        <small>SPALONE</small>
+                        <div id="calories" class="val">0</div>
+                        <small>kcal</small>
+                    </div>
+                    <div class="res-card">
+                        <small>STREFA</small>
+                        <div id="zone" class="val-sm">—</div>
+                        <small id="epoc">Afterburn: +0</small>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-ghost" onclick="resetAddForm()">Dodaj kolejny</button>
+                    <button class="btn-main" style="flex:1;" onclick="closeAddModal()">Gotowe</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Kontener na modale (edycja wpisu / ustawienia) -->
     <div id="modal-root"></div>
@@ -1146,6 +1197,31 @@
             updateUI();
             registerPWA();
             initCloud();
+        }
+
+        // ---- MODAL DODAWANIA TRENINGU ----
+        function openAddModal() {
+            resetAddForm();
+            document.getElementById('workout-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('add-modal').classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+        }
+
+        // Wraca z widoku wyniku do pustego formularza
+        function resetAddForm() {
+            document.getElementById('add-form').classList.remove('hidden');
+            document.getElementById('add-result').classList.add('hidden');
+            document.getElementById('time').value = '';
+            document.getElementById('hr').value = '';
+            document.getElementById('validation-warning').style.display = 'none';
+        }
+
+        function showAddResult() {
+            document.getElementById('add-form').classList.add('hidden');
+            document.getElementById('add-result').classList.remove('hidden');
         }
 
         // ---- NAWIGACJA ZAKŁADEK ----
@@ -1369,6 +1445,7 @@
             const r = computeWorkout(v);
             saveEntry({ ...v, ...r, date: selectedDate });
 
+            showAddResult();
             animateValue("calories", 0, r.total, 1000);
             document.getElementById('epoc').innerText = `Afterburn: +${r.epoc} kcal`;
             document.getElementById('zone').innerText = getHRZone(v.hr);
@@ -2296,8 +2373,10 @@ ${trackHr}          </Trackpoint>
             const w = +document.getElementById('weight').value || +localStorage.getItem(WEIGHT_KEY) || 70;
             const r = computeWorkout({ ...tpl, w });
             saveEntry({ ...tpl, w, ...r, date: document.getElementById('workout-date').value || new Date().toISOString().split('T')[0] });
+            showAddResult();
             animateValue("calories", 0, r.total, 800);
             document.getElementById('zone').innerText = getHRZone(tpl.hr);
+            document.getElementById('epoc').innerText = `Afterburn: +${r.epoc} kcal`;
             showToast(`${ACTIVITIES[tpl.activity].icon} +${r.total} kcal z szablonu!`);
         }
 
@@ -2316,7 +2395,10 @@ ${trackHr}          </Trackpoint>
                 activity: last.activity, w, t: last.duration, hr: last.hr,
                 total: last.calories, distance: last.distance, date: new Date().toISOString().split('T')[0]
             });
+            showAddResult();
             animateValue("calories", 0, last.calories, 800);
+            document.getElementById('zone').innerText = getHRZone(last.hr);
+            document.getElementById('epoc').innerText = 'Kopia ostatniego treningu';
             showToast(`🔁 Powtórzono: +${last.calories} kcal`);
         }
 
