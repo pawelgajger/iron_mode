@@ -817,12 +817,19 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 10px;
             background: var(--card2);
             border: 1px solid var(--border);
             border-radius: 10px;
             padding: 9px 12px;
             font-size: 12px;
             margin-bottom: 8px;
+        }
+
+        .bmr-target-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
         }
 
         .breakdown-pill {
@@ -3604,12 +3611,13 @@
 
             const totalTdee = baseTdee + workoutKcal;
             const offset = Number.isFinite(+prof.targetOffset) ? +prof.targetOffset : -500;
+            const baseTargetIntake = Math.max(1200, baseTdee + offset);
             const targetIntake = Math.max(1200, totalTdee + offset);
             const todayKey = toInputDate(new Date());
             const intakeRec = getIntakeLog()[todayKey];
             const eaten = intakeRec && intakeRec.kcal > 0 ? Math.round(intakeRec.kcal) : null;
 
-            return { bmr, baseTdee, workoutKcal, workoutGrossKcal, totalTdee, offset, targetIntake, eaten, weight, age };
+            return { bmr, factor, baseTdee, workoutKcal, workoutGrossKcal, totalTdee, offset, baseTargetIntake, targetIntake, eaten, weight, age };
         }
 
         function updateBmrCard(history = getHistory()) {
@@ -3627,6 +3635,10 @@
 
             const offSign = res.offset > 0 ? '+' : '';
             const offLbl = res.offset === 0 ? 'utrzymanie' : `cel ${offSign}${res.offset} kcal`;
+            const addedByWorkouts = res.targetIntake - res.baseTargetIntake;
+            const targetBreakdown = addedByWorkouts > 0
+                ? `baza ${res.baseTargetIntake} kcal + <b style="color:var(--text);">${addedByWorkouts} kcal</b> za treningi`
+                : `baza ${res.baseTargetIntake} kcal · brak treningów dziś`;
             let intakeHtml = '';
             if (res.eaten !== null) {
                 const pct = Math.min(100, Math.round((res.eaten / res.targetIntake) * 100));
@@ -3649,13 +3661,16 @@
 
             body.innerHTML = `
                 <div class="bmr-grid">
-                    <div class="bmr-stat"><div class="v">${res.bmr}</div><div class="k">BMR</div></div>
-                    <div class="bmr-stat" title="Kalorie aktywne (netto ponad spoczynek) — bez podwójnego liczenia BMR"><div class="v">+${res.workoutKcal}</div><div class="k">Aktywne dziś</div></div>
+                    <div class="bmr-stat" title="Podstawowa przemiana (BMR ${res.bmr} kcal) × NEAT (×${res.factor})"><div class="v">${res.baseTdee}</div><div class="k">Baza (BMR ${res.bmr})</div></div>
+                    <div class="bmr-stat" title="Kalorie aktywne z treningów (netto ponad spoczynek) — bez podwójnego liczenia BMR"><div class="v">+${res.workoutKcal}</div><div class="k">Treningi dziś</div></div>
                     <div class="bmr-stat"><div class="v" style="color:var(--primary);">${res.totalTdee}</div><div class="k">TDEE dziś</div></div>
                 </div>
                 <div class="bmr-target-row">
-                    <span>🎯 Limit spożycia dziś <span style="color:var(--muted);">(${offLbl})</span></span>
-                    <b style="font-size:15px; color:var(--primary);">${res.targetIntake} kcal</b>
+                    <div>
+                        <div>🎯 Limit spożycia dziś <span style="color:var(--muted);">(${offLbl})</span></div>
+                        <div class="bmr-target-sub">${targetBreakdown}</div>
+                    </div>
+                    <b style="font-size:16px; color:var(--primary); white-space:nowrap;">${res.targetIntake} kcal</b>
                 </div>
                 ${intakeHtml}`;
         }
