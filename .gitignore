@@ -1,0 +1,4 @@
+# Prywatne dane / backupy z aplikacji
+iron-mode-data.json
+iron-mode-backup-*.json
+iron-mode-*.csv

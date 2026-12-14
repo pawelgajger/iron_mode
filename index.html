@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon"
         href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230a0a0a'/%3E%3Ctext x='90' y='125' font-size='110' text-anchor='middle'%3E%F0%9F%94%A5%3C/text%3E%3C/svg%3E">
     <title>IRON MODE - Retro Edition</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         :root {
@@ -534,12 +534,295 @@
             opacity: 0;
             transition: opacity 0.3s, transform 0.3s;
             pointer-events: none;
-            z-index: 100;
+            z-index: 400;
         }
 
         .toast.show {
             opacity: 1;
             transform: translateX(-50%) translateY(-6px);
+            pointer-events: auto;
+        }
+
+        .toast-action {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            color: #fff;
+            border-radius: 16px;
+            padding: 4px 10px;
+            margin-left: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .weight-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .weight-forecast {
+            font-size: 12px;
+            color: var(--muted);
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 12px;
+            margin-bottom: 10px;
+        }
+
+        .weight-list {
+            margin-top: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+        }
+
+        .weight-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .weight-row:last-child {
+            border-bottom: none;
+        }
+
+        /* Porównanie tydzień vs poprzedni */
+        .cmp-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .cmp-box {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px 8px;
+            text-align: center;
+        }
+
+        .cmp-val {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--text);
+        }
+
+        .cmp-lbl {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .cmp-delta {
+            display: inline-block;
+            margin-top: 5px;
+            padding: 2px 7px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: bold;
+            background: var(--card);
+            color: var(--muted);
+        }
+
+        .cmp-delta.up {
+            color: #00c853;
+            background: rgba(0, 200, 83, 0.12);
+        }
+
+        .cmp-delta.down {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.12);
+        }
+
+        /* Kalendarz aktywności (heatmapa 16 tyg.) */
+        .hm-months {
+            display: grid;
+            grid-template-columns: 24px repeat(16, 1fr);
+            gap: 3px;
+            font-size: 9px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .hm-wrap {
+            display: grid;
+            grid-template-columns: 24px repeat(16, 1fr);
+            gap: 3px;
+            align-items: center;
+        }
+
+        .hm-day-lbl {
+            font-size: 9px;
+            color: var(--muted);
+            line-height: 1;
+        }
+
+        .hm-cell {
+            aspect-ratio: 1 / 1;
+            border-radius: 4px;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            cursor: pointer;
+            transition: transform 0.12s;
+        }
+
+        .hm-cell:hover, .hm-cell.sel {
+            transform: scale(1.18);
+            outline: 1.5px solid var(--text);
+            z-index: 2;
+        }
+
+        .hm-cell.future {
+            opacity: 0.2;
+            pointer-events: none;
+        }
+
+        .hm-l1 { background: color-mix(in srgb, var(--primary) 28%, var(--card2)); border-color: transparent; }
+        .hm-l2 { background: color-mix(in srgb, var(--primary) 52%, var(--card2)); border-color: transparent; }
+        .hm-l3 { background: color-mix(in srgb, var(--primary) 76%, var(--card2)); border-color: transparent; }
+        .hm-l4 { background: var(--primary); border-color: transparent; }
+
+        .hm-legend {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .hm-swatches {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .hm-swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            display: inline-block;
+            border: 1px solid var(--border);
+        }
+
+        /* Dziennik siłowni (ćwiczenia i serie) */
+        .gym-box {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 14px;
+        }
+
+        .gym-ex-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .gym-ex-head {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .gym-ex-head input {
+            margin: 0;
+            padding: 7px 10px;
+            font-size: 13px;
+            font-weight: bold;
+            flex: 1;
+        }
+
+        .gym-set-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .gym-set-row input {
+            margin: 0;
+            padding: 5px 8px;
+            font-size: 13px;
+            text-align: center;
+            width: 68px;
+        }
+
+        .gym-quick-chips {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin: 6px 0 10px;
+        }
+
+        .gym-chip {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            border-radius: 14px;
+            padding: 4px 9px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .gym-chip:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+
+        /* Karta BMR / TDEE */
+        .bmr-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        .bmr-stat {
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 6px;
+            text-align: center;
+        }
+
+        .bmr-stat .v {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .bmr-stat .k {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .bmr-target-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 9px 12px;
+            font-size: 12px;
+            margin-bottom: 8px;
         }
 
         .breakdown-pill {
@@ -873,6 +1156,15 @@
             <div id="today-quick" class="today-quick"></div>
         </section>
 
+        <!-- BILANS KALORII (BMR / TDEE) -->
+        <section class="main-card" id="bmr-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <h3 style="margin:0;">⚡ Bilans kalorii (TDEE)</h3>
+                <button class="goal-edit" onclick="openBmrModal()">⚙️ profil</button>
+            </div>
+            <div id="bmr-body"></div>
+        </section>
+
         <!-- CEL TYGODNIOWY -->
         <section class="main-card goal-wrap">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -908,6 +1200,41 @@
 
         <!-- ══════════════ ZAKŁADKA: POSTĘPY ══════════════ -->
         <div id="tab-progress" class="tab-pane">
+
+        <!-- PORÓWNANIE TYGODNI -->
+        <section class="main-card">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
+                <h3 style="margin:0;">⚡ Ostatnie 7 dni</h3>
+                <span style="font-size:11px; color:var(--muted);">vs poprzednie 7 dni</span>
+            </div>
+            <div id="week-compare" class="cmp-grid"></div>
+        </section>
+
+        <!-- KALENDARZ AKTYWNOŚCI (HEATMAPA) -->
+        <section class="main-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                <h3 style="margin:0;">🗓️ Kalendarz aktywności</h3>
+                <div class="chart-nav" style="margin:0;">
+                    <button onclick="shiftHeatmap(-1)" title="Starsze 16 tygodni">◀</button>
+                    <span id="hm-period" style="font-size:11px; color:var(--muted); min-width:95px; text-align:center;"></span>
+                    <button id="hm-next" onclick="shiftHeatmap(1)" title="Nowsze 16 tygodni">▶</button>
+                </div>
+            </div>
+            <div id="hm-months" class="hm-months"></div>
+            <div id="hm-grid" class="hm-wrap"></div>
+            <div class="hm-legend">
+                <span id="hm-detail">Kliknij dzień, by zobaczyć szczegóły</span>
+                <span class="hm-swatches">
+                    Mniej
+                    <i class="hm-swatch" style="background:var(--card2);"></i>
+                    <i class="hm-swatch hm-l1"></i>
+                    <i class="hm-swatch hm-l2"></i>
+                    <i class="hm-swatch hm-l3"></i>
+                    <i class="hm-swatch hm-l4"></i>
+                    Więcej
+                </span>
+            </div>
+        </section>
 
         <section class="chart-section main-card">
             <!-- Przełącznik: który wykres pokazujemy -->
@@ -952,8 +1279,16 @@
             </div>
 
             <div id="chart-view-weight" class="chart-view hidden">
-                <h3>⚖️ Trend wagi</h3>
+                <div class="weight-bar">
+                    <h3 style="margin:0;">⚖️ Dziennik i trend wagi</h3>
+                    <div style="display:flex; gap:6px;">
+                        <button id="weight-goal-btn" class="goal-edit" onclick="editWeightGoal()">🎯 cel wagi</button>
+                        <button class="goal-edit" style="border-color:var(--primary); color:var(--primary); font-weight:bold;" onclick="openWeightModal()">+ Pomiar</button>
+                    </div>
+                </div>
+                <div id="weight-forecast" class="weight-forecast hidden"></div>
                 <canvas id="weight-chart"></canvas>
+                <div id="weight-list" class="weight-list"></div>
             </div>
         </section>
 
@@ -1021,7 +1356,7 @@
                         onclick="cloudSignOut()">Wyloguj</button>
                 </div>
                 <div class="data-btns">
-                    <button class="btn-ghost" onclick="cloudPush()">⬆️ Wyślij do chmury</button>
+                    <button class="btn-ghost" onclick="cloudPush(true)">⬆️ Wyślij do chmury</button>
                     <button class="btn-ghost" onclick="cloudPull()">⬇️ Pobierz z chmury</button>
                 </div>
                 <div id="cloud-sync-status"
@@ -1085,8 +1420,16 @@
                 <label>Typ aktywności</label>
                 <div id="activity-picker" class="activity-picker"></div>
 
-                <label>📅 Data treningu</label>
-                <input id="workout-date" type="date">
+                <div class="input-grid">
+                    <div class="field">
+                        <label>📅 Data</label>
+                        <input id="workout-date" type="date">
+                    </div>
+                    <div class="field">
+                        <label>🕒 Godzina</label>
+                        <input id="workout-clock" type="time">
+                    </div>
+                </div>
 
                 <div class="input-grid">
                     <div class="field">
@@ -1105,6 +1448,9 @@
                 <label>❤️ Średnie tętno (HR) <span style="color:var(--muted);">— opcjonalne</span></label>
                 <input id="hr" type="number" placeholder="np. 125" oninput="validateInputs()">
 
+                <label>📝 Notatka <span style="color:var(--muted);">— opcjonalna</span></label>
+                <input id="workout-note" type="text" maxlength="140" placeholder="np. interwały, świetne tempo...">
+
                 <div id="validation-warning" class="warn-text"></div>
 
                 <button id="submit-btn" class="btn-main" onclick="calculate()">DODAJ TRENING 🔥</button>
@@ -1118,9 +1464,9 @@
             <div id="add-result" class="hidden">
                 <div class="results-grid">
                     <div class="res-card">
-                        <small>SPALONE</small>
+                        <small>SPALONE (CAŁK.)</small>
                         <div id="calories" class="val">0</div>
-                        <small>kcal</small>
+                        <small id="net-calories">kcal</small>
                     </div>
                     <div class="res-card">
                         <small>STREFA</small>
@@ -1142,6 +1488,7 @@
     <!-- Kontener na okna dialogowe (potwierdzenia, pytania) -->
     <div id="dialog-root"></div>
 
+    <datalist id="gym-exercises-dl"></datalist>
     <div id="toast" class="toast"></div>
 
     <script>
@@ -1174,7 +1521,21 @@
                   for all using (auth.uid() = user_id)
                   with check (auth.uid() = user_id);
 
-              To tworzy tabelę i regułę: każdy widzi WYŁĄCZNIE swoje dane.
+                create table settings (
+                  user_id uuid primary key references auth.users
+                          not null default auth.uid(),
+                  data jsonb not null,
+                  updated_at timestamptz default now()
+                );
+                alter table settings enable row level security;
+                create policy "own settings" on settings
+                  for all using (auth.uid() = user_id)
+                  with check (auth.uid() = user_id);
+
+              To tworzy tabele i reguły: każdy widzi WYŁĄCZNIE swoje dane.
+              (Masz już tabelę workouts? Uruchom tylko część od "create table
+               settings". Stary wiersz ustawień możesz usunąć:
+               delete from workouts where id = 0;)
 
            4. W panelu "Authentication" → "Sign In / Providers" upewnij się,
               że "Email" jest włączony (domyślnie jest). Gotowe!
@@ -1197,6 +1558,12 @@
         const AGE_KEY = 'ironAge';
         const THEME_KEY = 'ironTheme';
         const ACCENT_KEY = 'ironAccent';
+        const PUSH_KEY = 'ironLastPush';              // ms ostatniego udanego wysłania do chmury
+        const SETTINGS_TS_KEY = 'ironSettingsUpdatedAt'; // ms ostatniej zmiany ustawień
+        const WEIGHT_LOG_KEY = 'ironWeightLog';        // osobny dziennik pomiarów wagi
+        const WEIGHT_GOAL_KEY = 'ironWeightGoal';      // docelowa waga (kg)
+        const BMR_KEY = 'ironBmrProfile';              // profil BMR/TDEE (płeć, wzrost, NEAT, deficyt)
+        const INTAKE_KEY = 'ironIntakeLog';            // dzienne spożyte kalorie {'YYYY-MM-DD': {kcal, updatedAt}}
         let myChart, pieChart;
         let selectedActivity = 'walk';
         let activeTab = 'today';     // today | progress | history | more
@@ -1208,6 +1575,17 @@
         let chartOffset = 0;         // 0 = bieżący okres, 1 = jeden okres wstecz itd.
         let chartGroup = 'auto';     // auto | day | week | month
         let customFrom = null, customTo = null;  // zakres dat (YYYY-MM-DD)
+        let heatmapOffset = 0;       // 0 = bieżące 16 tygodni, 1 = 16 tyg. wcześniej itd.
+        let selectedHmDay = null;    // wybrany dzień na heatmapie (YYYY-MM-DD)
+        let draftExercises = [];     // ćwiczenia siłowe w modalu dodawania
+        let editExercises = [];      // ćwiczenia siłowe w modalu edycji
+        const DEFAULT_GYM_EXERCISES = [
+            'Przysiad ze sztangą', 'Wyciskanie sztangi leżąc', 'Martwy ciąg',
+            'Wyciskanie żołnierskie (OHP)', 'Wiosłowanie sztangą', 'Podciąganie na drążku',
+            'Wyciskanie hantli', 'Wykroki', 'Hip Thrust', 'Pompki na poręczach (Dipy)',
+            'Ściąganie drążka wyciągu', 'Uginanie ramion (Biceps)', 'Prostowanie ramion (Triceps)',
+            'Wznosy bokiem', 'Prasa nożna', 'Plank'
+        ];
 
         // Limity walidacji per pole (sanity-check)
         const LIMITS = {
@@ -1226,13 +1604,23 @@
                 name: 'Marsz/Bieżnia', icon: '🚶', usesSpeedIncline: true, hasDistance: true,
                 fields: [
                     { id: 'speed', label: '🚶 Prędkość (km/h)', value: 4.5, step: 0.1 },
-                    { id: 'incline', label: '⛰️ Nachylenie (%)', value: 15 }
+                    { id: 'incline', label: '⛰️ Nachylenie (%)', value: 15, step: 0.5 },
+                    {
+                        id: 'rails', label: '🙌 Poręcze bieżni', type: 'select',
+                        options: [
+                            ['no', 'Bez trzymania (100%)'],
+                            ['light', 'Lekkie podparcie (−15%)'],
+                            ['hold', 'Trzymanie poręczy (−25%)']
+                        ],
+                        value: 'no'
+                    }
                 ]
             },
             run: {
                 name: 'Bieganie', icon: '🏃', met: 9.8, hasDistance: true,
                 fields: [
-                    { id: 'speed', label: '🏃 Prędkość (km/h)', value: 10, step: 0.1 }
+                    { id: 'speed', label: '🏃 Prędkość (km/h)', value: 10, step: 0.1 },
+                    { id: 'incline', label: '⛰️ Nachylenie (%)', value: 0, step: 0.5 }
                 ]
             },
             bike: {
@@ -1242,72 +1630,109 @@
                 ]
             },
             gym: {
-                name: 'Siłownia', icon: '🏋️', met: 6.0, hasDistance: false,
+                name: 'Siłownia', icon: '🏋️', met: 4.0, hasDistance: false,
                 fields: [
                     {
                         id: 'intensity', label: '💪 Intensywność', type: 'select',
-                        options: [['light', 'Lekka (3.5)'], ['mod', 'Średnia (6.0)'], ['hard', 'Ciężka (8.0)']], value: 'mod'
+                        options: [
+                            ['light', 'Lekka / długie przerwy (3.0)'],
+                            ['mod', 'Średnia / klasyczna (4.0)'],
+                            ['hard', 'Ciężka / wielostawowe (5.5)'],
+                            ['circuit', 'Obwodowy / CrossFit / HIIT (7.5)']
+                        ],
+                        value: 'mod'
                     }
                 ]
             },
             swim: {
-                name: 'Pływanie', icon: '🏊', met: 8.0, hasDistance: true,
+                name: 'Pływanie', icon: '🏊', met: 7.5, hasDistance: true,
                 fields: [
-                    { id: 'speed', label: '🏊 Prędkość (km/h)', value: 3, step: 0.1 }
+                    { id: 'speed', label: '🏊 Prędkość (km/h)', value: 2.2, step: 0.1 }
                 ]
             },
-            yoga: { name: 'Joga', icon: '🧘', met: 3.0, hasDistance: false, fields: [] }
+            yoga: {
+                name: 'Joga', icon: '🧘', met: 3.0, hasDistance: false,
+                fields: [
+                    {
+                        id: 'intensity', label: '🧘 Styl / intensywność', type: 'select',
+                        options: [
+                            ['light', 'Hatha / rozciąganie (2.3)'],
+                            ['mod', 'Klasyczna / Flow (3.0)'],
+                            ['hard', 'Power / Vinyasa (4.0)']
+                        ],
+                        value: 'mod'
+                    }
+                ]
+            }
         };
 
-        const GYM_MET = { light: 3.5, mod: 6.0, hard: 8.0 };
+        // Kompendium 2024: klasyczny trening siłowy z przerwami to 3.5–5.5 MET (kod 02054/02052), obwodowy HIIT ~7.5 MET
+        const GYM_MET = { light: 3.0, mod: 4.0, hard: 5.5, circuit: 7.5 };
+        const YOGA_MET = { light: 2.3, mod: 3.0, hard: 4.0 };
 
-        // ---- MODEL MET oparty na Kompendium Aktywności Fizycznych 2024 ----
-        // Wartości MET dobierane wg prędkości (km/h), zamiast jednej stałej.
-        function metForWalk(speed, incline) {
-            // Równanie ACSM dla chodu (dokładniej uwzględnia nachylenie niż stały dodatek):
-            //   VO2 [ml/kg/min] = 0.1·S + 1.8·S·G + 3.5,  MET = VO2 / 3.5
-            //   S = prędkość w m/min, G = nachylenie jako ułamek.
-            // Walidowane głównie do ~6.4 km/h — powyżej to nadal oszacowanie.
-            const S = (speed || 0) * 1000 / 60;   // km/h -> m/min
-            const G = (incline || 0) / 100;        // % -> ułamek
-            const vo2 = 0.1 * S + 1.8 * S * G + 3.5;
-            return vo2 / 3.5;
+        // Płynna interpolacja liniowa po punktach [prędkość, MET] — eliminuje skoki na granicach przedziałów
+        function lerpTable(x, pts) {
+            if (x <= pts[0][0]) return pts[0][1];
+            for (let i = 1; i < pts.length; i++) {
+                if (x <= pts[i][0]) {
+                    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+                    return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
+                }
+            }
+            return pts[pts.length - 1][1];
         }
 
-        function metForRun(speed) {
-            // Bieganie wg prędkości (Kompendium 2024)
-            if (speed < 8) return 8.3;        // ~jogging
-            if (speed < 9.7) return 9.8;      // 8 km/h
-            if (speed < 11.3) return 11.0;    // ~10 km/h
-            if (speed < 12.9) return 11.8;    // ~12 km/h
-            if (speed < 14.5) return 12.8;    // ~14 km/h
-            if (speed < 16.1) return 14.5;    // ~16 km/h
-            return 16.0;                       // >16 km/h
+        // ---- MODEL MET: równania kliniczne ACSM + Kompendium Aktywności Fizycznych 2024 ----
+        function metForWalk(speed, incline, rails = 'no') {
+            // Równanie ACSM dla chodu: VO2 [ml/kg/min] = 0.1·S + 1.8·S·G + 3.5
+            // + korekta nieliniowego kosztu bardzo szybkiego marszu (>5.0 km/h wg Kompendium 2024)
+            const spd = Math.max(0, speed || 0);
+            const S = spd * 1000 / 60;                    // km/h -> m/min
+            const G = Math.max(-0.10, (incline || 0) / 100); // % -> ułamek
+            let vo2 = 0.1 * S + 1.8 * S * G + 3.5;
+            if (spd > 5.0) vo2 += 2.4 * Math.pow(spd - 5.0, 1.6);
+            let met = Math.max(1.3, vo2 / 3.5);
+            // Podpieranie się na poręczach bieżni obniża realny koszt wysiłku o ~15–25%
+            const railFactor = rails === 'hold' ? 0.75 : (rails === 'light' ? 0.85 : 1.0);
+            return 1 + (met - 1) * railFactor;
+        }
+
+        function metForRun(speed, incline = 0) {
+            // Płaski bieg: krzywa Kompendium 2024 (~1 kcal/kg/km) + człon nachylenia z równania biegu ACSM (0.9·S·G)
+            const spd = Math.max(0, speed || 0);
+            const flatMet = lerpTable(spd, [
+                [4.5, 4.5], [6.0, 6.0], [8.05, 8.3], [9.66, 9.8],
+                [11.27, 11.0], [12.87, 11.8], [14.48, 12.8],
+                [16.09, 14.5], [19.3, 17.5], [22.5, 19.8]
+            ]);
+            const S = spd * 1000 / 60;
+            const G = Math.max(-0.10, (incline || 0) / 100);
+            const gradeMet = (0.9 * S * G) / 3.5;
+            return Math.max(2.0, flatMet + gradeMet);
         }
 
         function metForBike(speed) {
-            // Rower wg prędkości (Kompendium 2024)
-            if (speed < 16) return 4.0;       // spokojnie
-            if (speed < 19) return 6.8;       // umiarkowanie
-            if (speed < 22) return 8.0;       // żwawo
-            if (speed < 25) return 10.0;      // szybko
-            if (speed < 30) return 12.0;      // wyścigowo
-            return 15.8;                       // bardzo szybko
+            return lerpTable(Math.max(0, speed || 0), [
+                [8, 3.0], [12, 4.0], [16.1, 5.8], [19.3, 7.2],
+                [22.5, 8.8], [25.7, 10.6], [30.6, 12.8], [35, 15.8], [40, 17.5]
+            ]);
         }
 
         function metForSwim(speed) {
-            // Pływanie: wolne ~6 MET, energiczne ~10 MET
-            if (speed < 2.5) return 6.0;
-            if (speed < 3.5) return 8.3;
-            return 10.0;
+            return lerpTable(Math.max(0, speed || 0), [
+                [1.0, 4.8], [1.5, 5.8], [2.0, 7.0], [2.5, 8.3],
+                [3.0, 9.8], [3.6, 11.5], [4.2, 13.5]
+            ]);
         }
 
         window.onload = initApp;
 
         function initApp() {
             applyTheme();
-            const today = new Date().toISOString().split('T')[0];
-            document.getElementById('workout-date').value = today;
+            migrateHistory();
+            const now = new Date();
+            document.getElementById('workout-date').value = toInputDate(now);
+            document.getElementById('workout-clock').value = toInputTime(now);
             document.getElementById('weight').value = localStorage.getItem(WEIGHT_KEY) || 110;
             selectedActivity = localStorage.getItem(ACTIVITY_KEY) || 'walk';
             renderActivityPicker();
@@ -1328,8 +1753,7 @@
             return `${n} treningów`;
         }
 
-        function updateToday() {
-            const history = getHistory();
+        function updateToday(history = getHistory()) {
             const todayStr = new Date().toDateString();
             const todays = history.filter(e => new Date(e.date).toDateString() === todayStr);
             const kcal = todays.reduce((sum, e) => sum + e.calories, 0);
@@ -1339,7 +1763,8 @@
 
             const quick = document.getElementById('today-quick');
             quick.innerHTML = `<button class="btn-main" onclick="openAddModal()">+ Dodaj trening</button>` +
-                (history.length ? `<button class="btn-ghost" onclick="quickRepeatLast()">🔁 Powtórz</button>` : '');
+                (history.length ? `<button class="btn-ghost" onclick="quickRepeatLast()">🔁 Powtórz</button>` : '') +
+                `<button class="btn-ghost" style="flex:0 0 auto; padding:12px 14px;" onclick="openWeightModal()" title="Zapisz pomiar wagi">⚖️</button>`;
         }
 
         // Powtórzenie ostatniego treningu z ekranu „Dziś" — wynik pokazujemy w modalu
@@ -1351,7 +1776,9 @@
         // ---- MODAL DODAWANIA TRENINGU ----
         function openAddModal() {
             resetAddForm();
-            document.getElementById('workout-date').value = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            document.getElementById('workout-date').value = toInputDate(now);
+            document.getElementById('workout-clock').value = toInputTime(now);
             document.getElementById('add-modal').classList.remove('hidden');
         }
 
@@ -1365,7 +1792,11 @@
             document.getElementById('add-result').classList.add('hidden');
             document.getElementById('time').value = '';
             document.getElementById('hr').value = '';
+            document.getElementById('workout-note').value = '';
+            document.getElementById('workout-clock').value = toInputTime(new Date());
             document.getElementById('validation-warning').style.display = 'none';
+            draftExercises = [];
+            if (selectedActivity === 'gym') renderDynamicFields();
         }
 
         function showAddResult() {
@@ -1420,7 +1851,7 @@
             // Service worker — cache'uje shell, by działał offline
             if ('serviceWorker' in navigator) {
                 const swCode = `
-                    const C='iron-v2';
+                    const C='iron-v5';
                     self.addEventListener('install',e=>self.skipWaiting());
                     self.addEventListener('activate',e=>{
                         e.waitUntil(
@@ -1485,8 +1916,8 @@
             const fields = ACTIVITIES[selectedActivity].fields;
             if (!fields.length) { wrap.innerHTML = ''; return; }
 
-            // Układ w siatce 2-kolumnowej
-            wrap.innerHTML = '<div class="input-grid">' + fields.map(f => {
+            // Układ w siatce 2-kolumnowej + opcjonalny dziennik ćwiczeń dla siłowni
+            const baseHtml = '<div class="input-grid">' + fields.map(f => {
                 if (f.type === 'select') {
                     const opts = f.options.map(([v, l]) => `<option value="${v}" ${v === f.value ? 'selected' : ''}>${l}</option>`).join('');
                     return `<div class="field"><label>${f.label}</label><select id="dyn-${f.id}">${opts}</select></div>`;
@@ -1494,11 +1925,333 @@
                 return `<div class="field"><label>${f.label}</label>
                         <input id="dyn-${f.id}" type="number" step="${f.step || 1}" value="${f.value}" oninput="validateInputs()"></div>`;
             }).join('') + '</div>';
+
+            const gymHtml = selectedActivity === 'gym' ? '<div id="gym-builder-add"></div>' : '';
+            wrap.innerHTML = baseHtml + gymHtml;
+            if (selectedActivity === 'gym') renderGymBuilder('add');
+        }
+
+        // ---- DZIENNIK SIŁOWNI (ĆWICZENIA, SERIE, CIĘŻARY) ----
+        function gymListFor(ctx) { return ctx === 'edit' ? editExercises : draftExercises; }
+        function setGymListFor(ctx, list) { if (ctx === 'edit') editExercises = list; else draftExercises = list; }
+
+        function knownExerciseNames() {
+            const freq = new Map();
+            getHistory().forEach(e => {
+                (e.exercises || []).forEach(ex => {
+                    const n = (ex.name || '').trim();
+                    if (n) freq.set(n, (freq.get(n) || 0) + 1);
+                });
+            });
+            const recent = [...freq.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+            const all = [...new Set([...recent, ...DEFAULT_GYM_EXERCISES])];
+            const dl = document.getElementById('gym-exercises-dl');
+            if (dl) dl.innerHTML = all.map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+            return all;
+        }
+
+        function lastUsedSetFor(name) {
+            const target = (name || '').trim().toLowerCase();
+            if (!target) return { reps: 8, weight: 60 };
+            for (const e of getHistory()) {
+                for (const ex of (e.exercises || [])) {
+                    if ((ex.name || '').trim().toLowerCase() === target && ex.sets?.length) {
+                        const last = ex.sets[ex.sets.length - 1];
+                        return { reps: +last.reps || 8, weight: +last.weight || 0 };
+                    }
+                }
+            }
+            return { reps: 8, weight: 60 };
+        }
+
+        function addGymExercise(ctx, presetName = '') {
+            const list = gymListFor(ctx);
+            const seed = lastUsedSetFor(presetName);
+            list.push({ name: presetName, sets: [{ reps: seed.reps, weight: seed.weight }] });
+            renderGymBuilder(ctx);
+        }
+
+        function removeGymExercise(ctx, exIdx) {
+            const list = gymListFor(ctx);
+            list.splice(exIdx, 1);
+            renderGymBuilder(ctx);
+        }
+
+        function updateGymExName(ctx, exIdx, val) {
+            const list = gymListFor(ctx);
+            if (list[exIdx]) list[exIdx].name = val;
+        }
+
+        function addGymSet(ctx, exIdx) {
+            const list = gymListFor(ctx);
+            const ex = list[exIdx];
+            if (!ex) return;
+            const prev = ex.sets[ex.sets.length - 1] || lastUsedSetFor(ex.name);
+            ex.sets.push({ reps: +prev.reps || 8, weight: +prev.weight || 0 });
+            renderGymBuilder(ctx);
+        }
+
+        function updateGymSet(ctx, exIdx, setIdx, field, val) {
+            const list = gymListFor(ctx);
+            const st = list[exIdx]?.sets?.[setIdx];
+            if (!st) return;
+            st[field] = Math.max(0, parseFloat(val) || 0);
+            updateGymSummary(ctx);
+        }
+
+        function removeGymSet(ctx, exIdx, setIdx) {
+            const list = gymListFor(ctx);
+            const ex = list[exIdx];
+            if (!ex) return;
+            ex.sets.splice(setIdx, 1);
+            if (!ex.sets.length) list.splice(exIdx, 1);
+            renderGymBuilder(ctx);
+        }
+
+        function cleanExercises(list) {
+            return (list || [])
+                .map(ex => ({
+                    name: (ex.name || '').trim(),
+                    sets: (ex.sets || [])
+                        .map(s => ({ reps: Math.round(+s.reps || 0), weight: +(+s.weight || 0).toFixed(1) }))
+                        .filter(s => s.reps > 0)
+                }))
+                .filter(ex => ex.name && ex.sets.length);
+        }
+
+        function calcVolume(exercises) {
+            let vol = 0, sets = 0;
+            (exercises || []).forEach(ex => {
+                (ex.sets || []).forEach(s => {
+                    if ((+s.reps || 0) > 0) {
+                        sets++;
+                        vol += (+s.reps || 0) * (+s.weight || 0);
+                    }
+                });
+            });
+            return { vol: Math.round(vol), sets };
+        }
+
+        // Zwięzły zapis serii, np. cztery serie 8×100 kg -> "4×8×100kg"
+        function formatExerciseShort(ex) {
+            const groups = [];
+            (ex.sets || []).forEach(s => {
+                const key = `${s.reps}×${s.weight ? s.weight + 'kg' : 'bw'}`;
+                const last = groups[groups.length - 1];
+                if (last && last.key === key) last.count++;
+                else groups.push({ key, count: 1 });
+            });
+            const detail = groups.map(g => g.count > 1 ? `${g.count}×${g.key}` : g.key).join(', ');
+            return `${ex.name} (${detail})`;
+        }
+
+        function updateGymSummary(ctx) {
+            const el = document.getElementById(`gym-sum-${ctx}`);
+            if (!el) return;
+            const { vol, sets } = calcVolume(gymListFor(ctx));
+            el.innerText = sets ? `Serie: ${sets} · Łączny tonaż: ${vol.toLocaleString('pl-PL')} kg` : 'Brak serii — kliknij + Ćwiczenie lub wybierz z listy';
+        }
+
+        function renderGymBuilder(ctx) {
+            const host = document.getElementById(`gym-builder-${ctx}`);
+            if (!host) return;
+            const suggestions = knownExerciseNames().slice(0, 5);
+            const list = gymListFor(ctx);
+
+            const cards = list.map((ex, i) => {
+                const setsHtml = (ex.sets || []).map((st, j) => `
+                    <div class="gym-set-row">
+                        <span style="min-width:22px; font-weight:bold;">#${j + 1}</span>
+                        <input type="number" min="1" max="500" value="${st.reps}" placeholder="powt."
+                            oninput="updateGymSet('${ctx}', ${i}, ${j}, 'reps', this.value)">
+                        <span>powt. ×</span>
+                        <input type="number" step="0.5" min="0" max="1000" value="${st.weight}" placeholder="kg"
+                            oninput="updateGymSet('${ctx}', ${i}, ${j}, 'weight', this.value)">
+                        <span>kg</span>
+                        <button type="button" class="del-btn" style="padding:2px 7px; margin-left:auto;"
+                            onclick="removeGymSet('${ctx}', ${i}, ${j})" title="Usuń serię">✕</button>
+                    </div>`).join('');
+
+                return `<div class="gym-ex-card">
+                    <div class="gym-ex-head">
+                        <input type="text" list="gym-exercises-dl" value="${escapeHtml(ex.name)}"
+                            placeholder="Nazwa ćwiczenia (np. Przysiad)"
+                            oninput="updateGymExName('${ctx}', ${i}, this.value)">
+                        <button type="button" class="edit-btn" style="white-space:nowrap; font-size:11px; padding:6px 8px;"
+                            onclick="addGymSet('${ctx}', ${i})">+ Seria</button>
+                        <button type="button" class="del-btn" style="padding:5px 8px;"
+                            onclick="removeGymExercise('${ctx}', ${i})" title="Usuń ćwiczenie">✕</button>
+                    </div>
+                    ${setsHtml}
+                </div>`;
+            }).join('');
+
+            const chips = suggestions.map((name, idx) =>
+                `<button type="button" class="gym-chip" data-idx="${idx}"
+                    onclick="addGymExercise('${ctx}', this.dataset.name)" data-name="${escapeHtml(name)}">+ ${escapeHtml(name)}</button>`
+            ).join('');
+
+            host.innerHTML = `
+                <div class="gym-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <label style="margin:0;">🏋️ Ćwiczenia i ciężary <span style="color:var(--muted); font-weight:normal;">(opcjonalnie)</span></label>
+                        <button type="button" class="goal-edit" style="border-color:var(--primary); color:var(--primary); font-weight:bold;"
+                            onclick="addGymExercise('${ctx}')">+ Ćwiczenie</button>
+                    </div>
+                    <div class="gym-quick-chips">${chips}</div>
+                    ${cards}
+                    <div id="gym-sum-${ctx}" style="font-size:11px; color:var(--muted); margin-top:4px;"></div>
+                </div>`;
+            updateGymSummary(ctx);
+        }
+
+        // ---- WARSTWA DANYCH ----
+        // localStorage trzyma WSZYSTKIE wpisy, łącznie z usuniętymi („nagrobki": deleted:true),
+        // bo usunięcie musi się zsynchronizować z innymi urządzeniami. Widok korzysta z getHistory(),
+        // które nagrobki pomija. Każda zmiana wpisu ustawia updatedAt (ms) — patrz mergeHistory().
+        function loadAll() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+            catch (e) { return []; }
+        }
+
+        function saveAll(list) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        }
+
+        function newId() { return Date.now() + Math.floor(Math.random() * 100000); }
+
+        // Jednorazowa naprawa starszych wpisów: brakujące id (id=0 było zarezerwowane dla ustawień)
+        function migrateHistory() {
+            const all = loadAll();
+            let fixed = false;
+            all.forEach(e => {
+                if (e.id === undefined || e.id === null || e.id === 0) { e.id = newId(); e.updatedAt = Date.now(); fixed = true; }
+            });
+            if (fixed) saveAll(all);
         }
 
         function getHistory() {
-            let history = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-            return history.sort((a, b) => new Date(b.date) - new Date(a.date));
+            return loadAll()
+                .filter(e => !e.deleted)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        // ---- USTAWIENIA SYNCHRONIZOWANE ----
+        // Waga, cel, wiek i szablony. Motyw/akcent zostają per urządzenie.
+        function touchSettings() {
+            localStorage.setItem(SETTINGS_TS_KEY, Date.now());
+            cloudAutoPush();
+        }
+
+        // ---- DZIENNIK WAGI (warstwa danych) ----
+        function loadAllWeights() {
+            try { return JSON.parse(localStorage.getItem(WEIGHT_LOG_KEY)) || []; }
+            catch (e) { return []; }
+        }
+
+        function saveAllWeights(list) {
+            localStorage.setItem(WEIGHT_LOG_KEY, JSON.stringify(list));
+        }
+
+        function getWeightLog() {
+            return loadAllWeights()
+                .filter(e => !e.deleted && e.weight > 0)
+                .sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function mergeWeightLog(incoming) {
+            if (!Array.isArray(incoming)) return 0;
+            const byId = new Map(loadAllWeights().map(e => [e.id, e]));
+            let changed = 0;
+            incoming.forEach(e => {
+                if (!e || typeof e !== 'object') return;
+                if (!e.id) e = { ...e, id: newId() };
+                const cur = byId.get(e.id);
+                if (!cur || (e.updatedAt || 0) > (cur.updatedAt || 0)) {
+                    byId.set(e.id, e);
+                    changed++;
+                }
+            });
+            if (changed) saveAllWeights([...byId.values()]);
+            return changed;
+        }
+
+        // ---- PROFIL BMR / TDEE ORAZ DZIENNIK SPOŻYCIA ----
+        function getBmrProfile() {
+            try { return JSON.parse(localStorage.getItem(BMR_KEY)); }
+            catch (e) { return null; }
+        }
+
+        function getIntakeLog() {
+            try { return JSON.parse(localStorage.getItem(INTAKE_KEY)) || {}; }
+            catch (e) { return {}; }
+        }
+
+        function saveIntakeLog(map) {
+            // Trzymamy maks. 90 ostatnich dni, by ustawienia były lekkie
+            const keys = Object.keys(map).sort().slice(-90);
+            const trimmed = {};
+            keys.forEach(k => { trimmed[k] = map[k]; });
+            localStorage.setItem(INTAKE_KEY, JSON.stringify(trimmed));
+        }
+
+        function mergeIntakeLog(incoming) {
+            if (!incoming || typeof incoming !== 'object') return 0;
+            const cur = getIntakeLog();
+            let changed = 0;
+            Object.entries(incoming).forEach(([day, rec]) => {
+                if (!rec || typeof rec !== 'object') return;
+                if (!cur[day] || (rec.updatedAt || 0) > (cur[day].updatedAt || 0)) {
+                    cur[day] = rec;
+                    changed++;
+                }
+            });
+            if (changed) saveIntakeLog(cur);
+            return changed;
+        }
+
+        function collectSettings() {
+            const out = {
+                weight: localStorage.getItem(WEIGHT_KEY),
+                weightLog: loadAllWeights(),
+                intakeLog: getIntakeLog(),
+                goal: getGoal(),
+                templates: getTemplates(),
+                updatedAt: +localStorage.getItem(SETTINGS_TS_KEY) || 0
+            };
+            const wg = localStorage.getItem(WEIGHT_GOAL_KEY);
+            if (wg !== null) out.weightGoal = wg;
+            const age = localStorage.getItem(AGE_KEY);
+            if (age !== null) out.age = age;
+            const bmr = getBmrProfile();
+            if (bmr) out.bmrProfile = bmr;
+            return out;
+        }
+
+        function applySettings(s, mergeOnly = false) {
+            if (Array.isArray(s.weightLog)) mergeWeightLog(s.weightLog);
+            if (s.intakeLog && typeof s.intakeLog === 'object') mergeIntakeLog(s.intakeLog);
+            if (mergeOnly) {
+                // Uzupełnij pola, których to urządzenie jeszcze w ogóle nie ustawiało
+                if (localStorage.getItem(WEIGHT_GOAL_KEY) === null && s.weightGoal) localStorage.setItem(WEIGHT_GOAL_KEY, s.weightGoal);
+                if (localStorage.getItem(AGE_KEY) === null && s.age) localStorage.setItem(AGE_KEY, s.age);
+                if (localStorage.getItem(BMR_KEY) === null && s.bmrProfile) localStorage.setItem(BMR_KEY, JSON.stringify(s.bmrProfile));
+                if (!getTemplates().length && Array.isArray(s.templates) && s.templates.length) {
+                    localStorage.setItem(TEMPLATES_KEY, JSON.stringify(s.templates));
+                }
+                return;
+            }
+            if (s.weight) localStorage.setItem(WEIGHT_KEY, s.weight);
+            if (s.weightGoal !== undefined && s.weightGoal !== null) localStorage.setItem(WEIGHT_GOAL_KEY, s.weightGoal);
+            if (s.goal) localStorage.setItem(GOAL_KEY, s.goal);
+            if (s.age !== undefined && s.age !== null) {
+                if (s.age) localStorage.setItem(AGE_KEY, s.age); else localStorage.removeItem(AGE_KEY);
+            }
+            if (s.bmrProfile) localStorage.setItem(BMR_KEY, JSON.stringify(s.bmrProfile));
+            if (Array.isArray(s.templates)) localStorage.setItem(TEMPLATES_KEY, JSON.stringify(s.templates));
+            localStorage.setItem(SETTINGS_TS_KEY, s.updatedAt || Date.now());
+            const wEl = document.getElementById('weight');
+            if (wEl && s.weight) wEl.value = s.weight;
         }
 
         function getGoal() { return +localStorage.getItem(GOAL_KEY) || 7000; }
@@ -1537,45 +2290,95 @@
             return problems.length === 0;
         }
 
-        // Wspólny silnik obliczeń — zwraca {total, epoc, distance, met}
-        function computeWorkout({ activity, w, t, hr, speed, incline, intensity }) {
-            const act = ACTIVITIES[activity];
+        // Spoczynkowe spalanie (1 MET) w kcal/h: z profilu Mifflina-St Jeora (Corrected MET) lub klasyczne 1 kcal/kg/h
+        function restingKcalPerHour(weightKg) {
+            const w = +weightKg || +localStorage.getItem(WEIGHT_KEY) || 75;
+            const prof = getBmrProfile();
+            const age = +localStorage.getItem(AGE_KEY);
+            if (prof && prof.height && age) {
+                const s = prof.sex === 'F' ? -161 : 5;
+                const bmr = 10 * w + 6.25 * prof.height - 5 * age + s;
+                if (bmr > 800) return bmr / 24;
+            }
+            return w;
+        }
+
+        // Zwraca kalorie aktywne (netto = ponad spoczynek) dla dowolnego wpisu — również starszego sprzed aktualizacji
+        function entryNetCalories(e) {
+            if (!e) return 0;
+            if (Number.isFinite(e.netCalories) && e.netCalories >= 0) return Math.round(e.netCalories);
+            const gross = +e.calories || 0;
+            if (!gross) return 0;
+            if (e.duration > 0) {
+                const rest = restingKcalPerHour(e.weight) * (e.duration / 60);
+                return Math.max(0, Math.round(gross - rest));
+            }
+            return Math.round(gross * 0.82);
+        }
+
+        function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+
+        // Wspólny silnik obliczeń — zwraca {total (brutto), net (aktywne), epoc, distance, met}
+        function computeWorkout({ activity, w, t, hr, speed, incline, intensity, rails }) {
+            const act = ACTIVITIES[activity] || ACTIVITIES.walk;
             let MET, distance = 0;
 
             if (activity === 'walk') {
-                MET = metForWalk(speed, incline);
+                MET = metForWalk(speed, incline, rails);
             } else if (activity === 'run') {
-                MET = metForRun(speed);
+                MET = metForRun(speed, incline);
             } else if (activity === 'bike') {
                 MET = metForBike(speed);
             } else if (activity === 'swim') {
                 MET = metForSwim(speed);
             } else if (activity === 'gym') {
                 MET = GYM_MET[intensity] || GYM_MET.mod;
+            } else if (activity === 'yoga') {
+                MET = YOGA_MET[intensity] || YOGA_MET.mod;
             } else {
                 MET = act.met || 3.0;
             }
 
+            const hours = Math.max(0, (t || 0) / 60);
             if (act.hasDistance && speed > 0) {
-                distance = +(speed * (t / 60)).toFixed(2);
+                distance = +(speed * hours).toFixed(2);
             }
 
-            // Wzór z Kompendium 2024: kcal = MET × masa(kg) × czas(godz)
-            let kcal = MET * w * (t / 60);
+            // Rozdzielamy wydatek spoczynkowy (1 MET) od aktywnej pracy mięśni (MET − 1):
+            // • dla chodu i biegu prędkość + nachylenie już wyznaczają pracę mechaniczną, więc NIE mnożymy drugi raz przez HR;
+            // • dla siłowni/jogi/roweru/pływania (brak pomiaru mocy w watach) tętno delikatnie koryguje wybrany preset (±8–12%).
+            const restKcal = restingKcalPerHour(w) * hours;
+            let activeKcal = Math.max(0, MET - 1) * w * hours;
 
-            // Korekta wg tętna (strefy zależne od wieku)
             const zones = getHRThresholds();
-            if (hr >= zones.hard) kcal *= 1.15;
-            else if (hr >= zones.cardio) kcal *= 1.05;
+            const mechanicallyMetered = activity === 'walk' || activity === 'run';
+            if (hr > 0 && !mechanicallyMetered) {
+                const expectedPct = Math.min(0.92, 0.42 + 0.045 * MET);
+                const actualPct = hr / zones.max;
+                const hrFactor = clamp(1 + (actualPct - expectedPct) * 0.5, 0.92, 1.12);
+                activeKcal *= hrFactor;
+            }
 
-            const epoc = kcal * (hr > zones.cardio ? 0.1 : 0.05);
-            return { total: Math.round(kcal + epoc), epoc: Math.round(epoc), distance, met: MET };
+            // Realistyczny EPOC (Afterburn wg LaForgia i in. 2006): 1–2% lekki wysiłek, 3–5% cardio, do ~8% interwały/ciężka siłownia
+            const u = hr > 0
+                ? clamp((hr / zones.max - 0.55) / 0.37, 0, 1)
+                : clamp((MET - 3.0) / 9.0, 0, 1);
+            let epocRate = 0.01 + 0.07 * Math.pow(u, 1.6);
+            if (activity === 'gym' && intensity === 'hard') epocRate = Math.max(epocRate, 0.05);
+            if (activity === 'gym' && intensity === 'circuit') epocRate = Math.max(epocRate, 0.07);
+            if (activity === 'yoga' && !hr && intensity !== 'hard') epocRate = 0.005;
+
+            const epocRaw = activeKcal * epocRate;
+            const net = Math.round(activeKcal + epocRaw);
+            const total = Math.round(restKcal + activeKcal + epocRaw);
+            return { total, net, epoc: Math.round(epocRaw), distance, met: +MET.toFixed(2) };
         }
 
         function readFormValues() {
             const speedEl = document.getElementById('dyn-speed');
             const inclEl = document.getElementById('dyn-incline');
             const intEl = document.getElementById('dyn-intensity');
+            const railsEl = document.getElementById('dyn-rails');
             return {
                 activity: selectedActivity,
                 w: +document.getElementById('weight').value,
@@ -1583,8 +2386,19 @@
                 hr: +document.getElementById('hr').value,
                 speed: speedEl ? +speedEl.value : 0,
                 incline: inclEl ? +inclEl.value : 0,
-                intensity: intEl ? intEl.value : 'mod'
+                intensity: intEl ? intEl.value : 'mod',
+                rails: railsEl ? railsEl.value : 'no',
+                exercises: selectedActivity === 'gym' ? cleanExercises(draftExercises) : []
             };
+        }
+
+        function showWorkoutResultCard(r, hr) {
+            showAddResult();
+            animateValue("calories", 0, r.total, 900);
+            const netEl = document.getElementById('net-calories');
+            if (netEl) netEl.innerText = `kcal (aktywne: ${r.net} kcal)`;
+            document.getElementById('epoc').innerText = `Afterburn: +${r.epoc} kcal`;
+            document.getElementById('zone').innerText = getHRZone(hr);
         }
 
         async function calculate() {
@@ -1598,55 +2412,75 @@
                 if (!ok) return;
             }
 
-            localStorage.setItem(WEIGHT_KEY, v.w);
+            if (+localStorage.getItem(WEIGHT_KEY) !== v.w) { localStorage.setItem(WEIGHT_KEY, v.w); touchSettings(); }
             const r = computeWorkout(v);
-            saveEntry({ ...v, ...r, date: selectedDate });
+            const clock = document.getElementById('workout-clock').value;
+            const note = document.getElementById('workout-note').value;
+            saveEntry({ ...v, ...r, date: selectedDate, clock, note });
 
-            showAddResult();
-            animateValue("calories", 0, r.total, 1000);
-            document.getElementById('epoc').innerText = `Afterburn: +${r.epoc} kcal`;
-            document.getElementById('zone').innerText = getHRZone(v.hr);
-
+            showWorkoutResultCard(r, v.hr);
             showToast(`${ACTIVITIES[v.activity].icon} +${r.total} kcal zapisane!`);
         }
 
         // Wspólny zapis wpisu (używany przez formularz i szablony)
         function saveEntry(d) {
-            const history = getHistory();
-            const timestamp = new Date(d.date);
-            const now = new Date();
-            timestamp.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+            const history = loadAll();
+            const timestamp = parseInputDate(d.date);
+            if (d.clock && /^\d{1,2}:\d{2}$/.test(d.clock)) {
+                const [hh, mm] = d.clock.split(':').map(Number);
+                timestamp.setHours(hh, mm, 0, 0);
+            } else {
+                const now = new Date();
+                timestamp.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+            }
 
-            history.push({
-                id: Date.now() + Math.floor(Math.random() * 1000),
+            const entry = {
+                id: newId(),
                 activity: d.activity,
                 calories: d.total,
+                netCalories: Number.isFinite(d.net)
+                    ? d.net
+                    : Math.max(0, Math.round((d.total || 0) - restingKcalPerHour(d.w) * ((d.t || 0) / 60))),
                 date: timestamp.toISOString(),
                 hr: d.hr || 0,
                 duration: d.t,
                 distance: d.distance || 0,
-                weight: d.w
-            });
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+                weight: d.w,
+                updatedAt: Date.now()
+            };
+            if (Number.isFinite(d.epoc)) entry.epoc = d.epoc;
+            if (d.speed > 0) entry.speed = +(+d.speed).toFixed(2);
+            if (d.activity === 'walk' || d.activity === 'run') entry.incline = +(d.incline || 0);
+            if (d.activity === 'walk' && d.rails && d.rails !== 'no') entry.rails = d.rails;
+            if ((d.activity === 'gym' || d.activity === 'yoga') && d.intensity) entry.intensity = d.intensity;
+
+            const cleanNote = (d.note || '').trim();
+            if (cleanNote) entry.note = cleanNote;
+            if (Array.isArray(d.exercises) && d.exercises.length) entry.exercises = cleanExercises(d.exercises);
+
+            history.push(entry);
+            saveAll(history);
             updateUI();
         }
 
-        // Progi tętna liczone z wieku: HRmax = 220 − wiek
+        // 5 stref tętna wg wzoru Tanaki (2001): HRmax = 208 − 0.7 × wiek
+        // Zwracane progi to GÓRNE granice Stref 1–4 (60%, 70%, 80%, 90% HRmax)
         function getHRThresholds() {
             const age = +localStorage.getItem(AGE_KEY);
-            if (!age) return { recovery: 100, fat: 125, cardio: 145, hard: 165 }; // domyślne sztywne
-            const max = 220 - age;
+            const max = age ? Math.round(208 - 0.7 * age) : 185;
             return {
-                recovery: Math.round(max * 0.5),
-                fat: Math.round(max * 0.6),
-                cardio: Math.round(max * 0.7),
-                hard: Math.round(max * 0.85)
+                max,
+                recovery: Math.round(max * 0.60), // <60% Strefa 1: Regeneracja
+                fat: Math.round(max * 0.70),      // 60–69% Strefa 2: Fat Burn
+                cardio: Math.round(max * 0.80),   // 70–79% Strefa 3: Cardio
+                hard: Math.round(max * 0.90)      // 80–89% Strefa 4: Próg (>=90% Strefa 5: Extreme)
             };
         }
 
         function getHRZone(hr) {
-            if (!hr) return 'Regeneracja 🧘';
+            if (!hr) return 'Wg tempa ⏱️';
             const z = getHRThresholds();
+            if (hr < z.recovery) return 'Regeneracja 🧘';
             if (hr < z.fat) return 'Fat Burn 🔥';
             if (hr < z.cardio) return 'Cardio 💪';
             if (hr < z.hard) return 'Próg 🚀';
@@ -1654,31 +2488,33 @@
         }
 
         function updateUI() {
-            renderHistory();
-            updateToday();
-            updateWeeklyStatus();
-            updateStats();
-            updateGoal();
-            updateChart();
-            updatePieChart();
-            updateRecords();
-            updateWeightChart();
-            updateBadges();
-            renderTemplates();
+            const history = getHistory();
+            renderHistory(history);
+            updateToday(history);
+            updateBmrCard(history);
+            const wk = weekTotal(history);
+            updateWeeklyStatus(wk);
+            updateStats(history);
+            updateGoal(wk);
+            updateWeekCompare(history);
+            updateHeatmap(history);
+            updateRecords(history);
+            updateBadges(history);
+            renderTemplates(history);
+            // Wykresy Canvas rysujemy tylko wtedy, gdy zakładka Postępy jest widoczna
+            if (activeTab === 'progress') showChart(activeChart);
             autoSave();
             cloudAutoPush();
         }
 
-        function weekTotal() {
-            const history = getHistory();
+        function weekTotal(history = getHistory()) {
             const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
             return history
                 .filter(e => new Date(e.date).getTime() > weekAgo)
                 .reduce((sum, e) => sum + e.calories, 0);
         }
 
-        function updateWeeklyStatus() {
-            const total = weekTotal();
+        function updateWeeklyStatus(total = weekTotal()) {
             const goal = getGoal();
             document.getElementById('weekly-status').innerText = `${total} / ${goal} kcal`;
 
@@ -1689,8 +2525,7 @@
             document.getElementById('rank-display').innerText = `Ranga: ${rank}`;
         }
 
-        function updateGoal() {
-            const total = weekTotal();
+        function updateGoal(total = weekTotal()) {
             const goal = getGoal();
             const pct = Math.min(100, Math.round((total / goal) * 100));
             document.getElementById('goal-fill').style.width = pct + '%';
@@ -1702,13 +2537,13 @@
             if (newGoal === null) return;
             if (isNaN(newGoal) || +newGoal <= 0) return showToast("Podaj liczbę większą od zera");
             localStorage.setItem(GOAL_KEY, parseInt(newGoal));
+            touchSettings();
             updateUI();
             showToast("Cel zaktualizowany 🎯");
         }
 
         // ---- STATYSTYKI ----
-        function updateStats() {
-            const history = getHistory();
+        function updateStats(history = getHistory()) {
             document.getElementById('stat-total').innerText = history.length;
 
             const totalDist = history.reduce((s, e) => s + (e.distance || 0), 0);
@@ -1756,11 +2591,10 @@
             sel.value = historyFilter;
         }
 
-        function renderHistory() {
+        function renderHistory(all = getHistory()) {
             const list = document.getElementById('history-list');
             const summary = document.getElementById('history-summary');
             const moreBtn = document.getElementById('history-more');
-            const all = getHistory();
 
             const used = [...new Set(all.map(e => e.activity || 'walk'))];
             if (historyFilter !== 'all' && !used.includes(historyFilter)) historyFilter = 'all';
@@ -1790,17 +2624,30 @@
                 const act = ACTIVITIES[e.activity] || { icon: '🔥', name: 'Trening' };
                 const distTxt = e.distance ? ` • ${e.distance} km` : '';
                 const durTxt = e.duration ? ` • ${e.duration} min` : '';
+                const clockTxt = ` · ${toInputTime(d)}`;
+                const noteHtml = e.note
+                    ? `<div style="font-size: 11px; color: var(--muted); font-style: italic; margin-top: 2px;">💬 ${escapeHtml(e.note)}</div>`
+                    : '';
+                let gymHtml = '';
+                if (Array.isArray(e.exercises) && e.exercises.length) {
+                    const { vol } = calcVolume(e.exercises);
+                    const exTxt = e.exercises.map(ex => escapeHtml(formatExerciseShort(ex))).join(' · ');
+                    const volTxt = vol > 0 ? ` · <b>${vol.toLocaleString('pl-PL')} kg</b>` : '';
+                    gymHtml = `<div style="font-size: 11px; color: var(--muted); margin-top: 3px;">🏋️ ${exTxt}${volTxt}</div>`;
+                }
                 return `${header}
                 <div class="history-item">
-                    <div style="display:flex; align-items:center;">
+                    <div style="display:flex; align-items:center; min-width:0; flex:1;">
                         <span class="history-icon">${act.icon}</span>
-                        <div>
-                            <div style="font-size: 13px; font-weight: bold;">${d.toLocaleDateString()}</div>
-                            <div style="font-size: 12px; color: var(--muted);">${act.name}${durTxt}${distTxt}</div>
+                        <div style="min-width:0;">
+                            <div style="font-size: 13px; font-weight: bold;">${d.toLocaleDateString()}<span style="font-weight:normal; color:var(--muted); font-size:11px;">${clockTxt}</span></div>
+                            <div style="font-size: 12px; color: var(--muted);">${escapeHtml(act.name)}${durTxt}${distTxt}</div>
+                            ${gymHtml}
+                            ${noteHtml}
                         </div>
                     </div>
                     <div class="action-btns">
-                        <span style="color: var(--primary); font-weight: bold; margin-right: 6px;">${e.calories} kcal</span>
+                        <span style="color: var(--primary); font-weight: bold; margin-right: 6px;" title="Całkowite: ${e.calories} kcal • Aktywne (netto): ${entryNetCalories(e)} kcal">${e.calories} kcal</span>
                         <button class="edit-btn" onclick="exportActivity(${e.id})" title="Eksport GPX/TCX">📤</button>
                         <button class="edit-btn" onclick="editEntry(${e.id})" title="Edytuj">✏️</button>
                         <button class="del-btn" onclick="deleteEntry(${e.id})" title="Usuń">✕</button>
@@ -1813,38 +2660,66 @@
             moreBtn.innerText = `Pokaż więcej (${rest})`;
         }
 
-        async function deleteEntry(id) {
-            const ok = await askConfirm('Usunąć trening?', 'Tej operacji nie można cofnąć.', 'Usuń');
-            if (!ok) return;
-            let history = getHistory().filter(e => e.id !== id);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        function deleteEntry(id) {
+            const all = loadAll();
+            const entry = all.find(e => e.id === id && !e.deleted);
+            if (!entry) return;
+            // Oznaczamy jako usunięty (synchronizuje się jako nagrobek) i dajemy 5 s na cofnięcie
+            entry.deleted = true;
+            entry.updatedAt = Date.now();
+            saveAll(all);
             updateUI();
-            // Usuń też wiersz z chmury, inaczej wróci przy kolejnej synchronizacji
-            if (sb && cloudUser) {
-                const { error } = await sb.from('workouts').delete().eq('id', id);
-                if (error) { showToast("Usunięto lokalnie, chmura: " + error.message); return; }
-            }
-            showToast("Usunięto 🗑️");
+            showToast("Usunięto trening 🗑️", {
+                label: 'Cofnij',
+                onClick: () => restoreEntry(id)
+            });
+        }
+
+        function restoreEntry(id) {
+            const all = loadAll();
+            const entry = all.find(e => e.id === id);
+            if (!entry) return;
+            delete entry.deleted;
+            entry.updatedAt = Date.now();
+            saveAll(all);
+            updateUI();
+            showToast("Przywrócono trening ↩️");
         }
 
         function editEntry(id) {
             const entry = getHistory().find(e => e.id === id);
             if (!entry) return;
-            const act = ACTIVITIES[entry.activity] || { name: 'Trening' };
-            const dateVal = new Date(entry.date).toISOString().split('T')[0];
+            const dt = new Date(entry.date);
+            const dateVal = toInputDate(dt);
+            const clockVal = toInputTime(dt);
+            const actKey = entry.activity || 'walk';
+            editExercises = JSON.parse(JSON.stringify(entry.exercises || []));
+            const actOpts = Object.entries(ACTIVITIES).map(([k, a]) =>
+                `<option value="${k}" ${k === actKey ? 'selected' : ''}>${a.icon} ${escapeHtml(a.name)}</option>`
+            ).join('');
 
             const html = `
                 <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
                     <div class="modal">
-                        <h3>✏️ Edytuj: ${act.name}</h3>
-                        <label>📅 Data</label>
-                        <input id="ed-date" type="date" value="${dateVal}">
+                        <h3>✏️ Edytuj trening</h3>
+                        <label>Typ aktywności</label>
+                        <select id="ed-act" onchange="onEditActivityChange(${id})">${actOpts}</select>
+                        <div class="input-grid">
+                            <div><label>📅 Data</label><input id="ed-date" type="date" value="${dateVal}"></div>
+                            <div><label>🕒 Godzina</label><input id="ed-clock" type="time" value="${clockVal}"></div>
+                        </div>
                         <div class="input-grid">
                             <div><label>🔥 Kalorie</label><input id="ed-cal" type="number" value="${entry.calories}"></div>
                             <div><label>⏱️ Czas (min)</label><input id="ed-dur" type="number" value="${entry.duration || ''}"></div>
                             <div><label>🛣️ Dystans (km)</label><input id="ed-dist" type="number" step="0.1" value="${entry.distance || ''}"></div>
                             <div><label>❤️ Tętno</label><input id="ed-hr" type="number" value="${entry.hr || ''}"></div>
                         </div>
+                        <div id="ed-extra-fields"></div>
+                        <button type="button" class="btn-ghost" style="width:100%; margin: -4px 0 12px; padding:8px; font-size:11px;"
+                            onclick="recalcEditCalories(${entry.weight || 0})">🔄 Przelicz kalorie z parametrów powyżej</button>
+                        <div id="gym-builder-edit" class="${actKey === 'gym' ? '' : 'hidden'}"></div>
+                        <label>📝 Notatka</label>
+                        <input id="ed-note" type="text" maxlength="140" value="${escapeHtml(entry.note || '')}" placeholder="np. interwały...">
                         <div class="modal-actions">
                             <button class="btn-ghost" onclick="closeModal()">Anuluj</button>
                             <button class="btn-main" style="flex:1;" onclick="saveEdit(${id})">Zapisz</button>
@@ -1852,31 +2727,132 @@
                     </div>
                 </div>`;
             document.getElementById('modal-root').innerHTML = html;
+            renderEditExtraFields(actKey, entry);
+            if (actKey === 'gym') renderGymBuilder('edit');
+        }
+
+        function renderEditExtraFields(actKey, entry = {}) {
+            const host = document.getElementById('ed-extra-fields');
+            if (!host) return;
+            // Dla starszych wpisów bez zapisanego nachylenia przyjmujemy 0% zamiast 15%
+            const inc = entry.incline !== undefined ? entry.incline : 0;
+            const rails = entry.rails || 'no';
+            const intensity = entry.intensity || 'mod';
+
+            if (actKey === 'walk') {
+                const railOpts = ACTIVITIES.walk.fields.find(f => f.id === 'rails').options
+                    .map(([v, l]) => `<option value="${v}" ${v === rails ? 'selected' : ''}>${l}</option>`).join('');
+                host.innerHTML = `<div class="input-grid">
+                    <div><label>⛰️ Nachylenie (%)</label><input id="ed-incline" type="number" step="0.5" value="${inc}"></div>
+                    <div><label>🙌 Poręcze</label><select id="ed-rails">${railOpts}</select></div>
+                </div>`;
+            } else if (actKey === 'run') {
+                host.innerHTML = `<label>⛰️ Nachylenie (%)</label><input id="ed-incline" type="number" step="0.5" value="${inc}">`;
+            } else if (actKey === 'gym' || actKey === 'yoga') {
+                const intOpts = ACTIVITIES[actKey].fields.find(f => f.id === 'intensity').options
+                    .map(([v, l]) => `<option value="${v}" ${v === intensity ? 'selected' : ''}>${l}</option>`).join('');
+                host.innerHTML = `<label>💪 Intensywność</label><select id="ed-intensity">${intOpts}</select>`;
+            } else {
+                host.innerHTML = '';
+            }
+        }
+
+        function onEditActivityChange(id) {
+            const actKey = document.getElementById('ed-act')?.value || 'walk';
+            const entry = getHistory().find(e => e.id === id) || {};
+            renderEditExtraFields(actKey, actKey === entry.activity ? entry : {});
+            const isGym = actKey === 'gym';
+            const box = document.getElementById('gym-builder-edit');
+            if (box) {
+                box.classList.toggle('hidden', !isGym);
+                if (isGym) renderGymBuilder('edit');
+            }
+        }
+
+        function recalcEditCalories(entryWeight) {
+            const activity = document.getElementById('ed-act').value;
+            const t = +document.getElementById('ed-dur').value;
+            const dist = +document.getElementById('ed-dist').value;
+            const hr = +document.getElementById('ed-hr').value;
+            const incline = +(document.getElementById('ed-incline')?.value || 0);
+            const rails = document.getElementById('ed-rails')?.value || 'no';
+            const intensity = document.getElementById('ed-intensity')?.value || 'mod';
+            const w = entryWeight || +localStorage.getItem(WEIGHT_KEY) || 70;
+            if (!t) return showToast("Podaj czas treningu (min), aby przeliczyć");
+            const speed = (dist > 0 && t > 0)
+                ? dist / (t / 60)
+                : (ACTIVITIES[activity]?.fields?.find(f => f.id === 'speed')?.value || 0);
+            const r = computeWorkout({ activity, w, t, hr, speed, incline, intensity, rails });
+            const calEl = document.getElementById('ed-cal');
+            calEl.value = r.total;
+            calEl.dataset.recalcNet = r.net;
+            calEl.dataset.recalcTotal = r.total;
+            calEl.dataset.recalcEpoc = r.epoc;
+            showToast(`Przeliczono: ${r.total} kcal (aktywne: ${r.net} kcal) 🔄`);
         }
 
         function saveEdit(id) {
-            const history = getHistory();
-            const entry = history.find(e => e.id === id);
+            const history = loadAll();
+            const entry = history.find(e => e.id === id && !e.deleted);
             if (!entry) return closeModal();
 
-            const cal = +document.getElementById('ed-cal').value;
+            const act = document.getElementById('ed-act')?.value;
+            const calEl = document.getElementById('ed-cal');
+            const cal = +calEl.value;
             const dur = +document.getElementById('ed-dur').value;
             const dist = +document.getElementById('ed-dist').value;
             const hr = +document.getElementById('ed-hr').value;
+            const incEl = document.getElementById('ed-incline');
+            const railsEl = document.getElementById('ed-rails');
+            const intEl = document.getElementById('ed-intensity');
             const dateStr = document.getElementById('ed-date').value;
+            const clockStr = document.getElementById('ed-clock')?.value;
+            const noteEl = document.getElementById('ed-note');
 
+            if (act && ACTIVITIES[act]) entry.activity = act;
             if (cal) entry.calories = Math.round(cal);
             entry.duration = dur || 0;
             entry.distance = dist || 0;
             entry.hr = hr || 0;
+            if (dist > 0 && dur > 0) entry.speed = +(dist / (dur / 60)).toFixed(2);
+            if (incEl) entry.incline = +incEl.value || 0; else delete entry.incline;
+            if (railsEl && railsEl.value !== 'no') entry.rails = railsEl.value; else delete entry.rails;
+            if (intEl) entry.intensity = intEl.value; else delete entry.intensity;
+
+            // Zaktualizuj kalorie aktywne (netto) — z przeliczenia lub przez odjęcie spoczynku z czasu trwania
+            if (calEl.dataset.recalcTotal && +calEl.dataset.recalcTotal === entry.calories) {
+                entry.netCalories = +calEl.dataset.recalcNet;
+                entry.epoc = +calEl.dataset.recalcEpoc;
+            } else {
+                const w = entry.weight || +localStorage.getItem(WEIGHT_KEY) || 75;
+                entry.netCalories = entry.duration > 0
+                    ? Math.max(0, Math.round(entry.calories - restingKcalPerHour(w) * (entry.duration / 60)))
+                    : Math.round(entry.calories * 0.82);
+            }
+            if (noteEl) {
+                const clean = noteEl.value.trim();
+                if (clean) entry.note = clean; else delete entry.note;
+            }
+            if (entry.activity === 'gym') {
+                const cleaned = cleanExercises(editExercises);
+                if (cleaned.length) entry.exercises = cleaned; else delete entry.exercises;
+            } else {
+                delete entry.exercises;
+            }
             if (dateStr) {
-                const d = new Date(dateStr);
+                const d = parseInputDate(dateStr);
                 const old = new Date(entry.date);
-                d.setHours(old.getHours(), old.getMinutes(), old.getSeconds());
+                if (clockStr && /^\d{1,2}:\d{2}$/.test(clockStr)) {
+                    const [hh, mm] = clockStr.split(':').map(Number);
+                    d.setHours(hh, mm, 0, 0);
+                } else {
+                    d.setHours(old.getHours(), old.getMinutes(), old.getSeconds());
+                }
                 entry.date = d.toISOString();
             }
+            entry.updatedAt = Date.now();
 
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            saveAll(history);
             closeModal();
             updateUI();
             showToast("Zapisano zmiany ✏️");
@@ -1954,6 +2930,12 @@
         function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
         function endOfDay(d) { const x = new Date(d); x.setHours(23, 59, 59, 999); return x; }
         function toInputDate(d) { return startOfDay(d).toLocaleDateString('sv'); } // YYYY-MM-DD lokalnie
+        function toInputTime(d) { return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+        // Odwrotność toInputDate: "YYYY-MM-DD" → lokalna północ (new Date(str) dałoby północ UTC)
+        function parseInputDate(str) { const [y, m, d] = str.split('-').map(Number); return new Date(y, m - 1, d); }
         function fmtShort(d) { return `${d.getDate()}.${d.getMonth() + 1}`; }
         function fmtFull(d) { return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`; }
 
@@ -1984,7 +2966,7 @@
             const from = document.getElementById('range-from').value;
             const to = document.getElementById('range-to').value;
             if (!from || !to) return;
-            if (new Date(from) > new Date(to)) return showToast("Data początkowa jest późniejsza niż końcowa");
+            if (parseInputDate(from) > parseInputDate(to)) return showToast("Data początkowa jest późniejsza niż końcowa");
             customFrom = from;
             customTo = to;
             chartOffset = 0;
@@ -1999,8 +2981,8 @@
         // Przesuwa widoczny okres: dir = -1 wstecz, +1 do przodu
         function shiftPeriod(dir) {
             if (chartRange === 'custom') {
-                const span = spanDays(new Date(customFrom), new Date(customTo));
-                const from = new Date(customFrom), to = new Date(customTo);
+                const span = spanDays(parseInputDate(customFrom), parseInputDate(customTo));
+                const from = parseInputDate(customFrom), to = parseInputDate(customTo);
                 from.setDate(from.getDate() + dir * span);
                 to.setDate(to.getDate() + dir * span);
                 customFrom = toInputDate(from);
@@ -2019,7 +3001,7 @@
 
         function getChartWindow() {
             if (chartRange === 'custom' && customFrom && customTo) {
-                return { start: startOfDay(new Date(customFrom)), end: endOfDay(new Date(customTo)) };
+                return { start: startOfDay(parseInputDate(customFrom)), end: endOfDay(parseInputDate(customTo)) };
             }
             const span = chartRange;
             const end = startOfDay(new Date());
@@ -2182,12 +3164,16 @@
                 return;
             }
 
+            const cs = getComputedStyle(document.body);
+            const cardBg = cs.getPropertyValue('--card').trim() || '#161616';
+            const legendCol = cs.getPropertyValue('--muted').trim() || '#888';
+
             pieChart = new Chart(ctx, {
                 type: 'doughnut',
-                data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: '#0a0a0a', borderWidth: 2 }] },
+                data: { labels, datasets: [{ data, backgroundColor: colors, borderColor: cardBg, borderWidth: 2 }] },
                 options: {
                     responsive: true,
-                    plugins: { legend: { position: 'bottom', labels: { color: '#aaa', font: { size: 11 } } } }
+                    plugins: { legend: { position: 'bottom', labels: { color: legendCol, font: { size: 11 } } } }
                 }
             });
         }
@@ -2197,11 +3183,15 @@
             const data = {
                 exportedAt: new Date().toISOString(),
                 weight: localStorage.getItem(WEIGHT_KEY),
+                weightGoal: localStorage.getItem(WEIGHT_GOAL_KEY),
+                weightLog: getWeightLog(),
+                bmrProfile: getBmrProfile(),
+                intakeLog: getIntakeLog(),
                 goal: getGoal(),
                 history: getHistory()
             };
             downloadFile(JSON.stringify(data, null, 2),
-                `iron-mode-backup-${new Date().toISOString().split('T')[0]}.json`,
+                `iron-mode-backup-${toInputDate(new Date())}.json`,
                 'application/json');
             showToast("Backup JSON pobrany ⬇️");
         }
@@ -2216,8 +3206,13 @@
                     const incoming = Array.isArray(data) ? data : data.history;
                     if (!Array.isArray(incoming)) throw new Error("Zły format");
                     mergeHistory(incoming);
+                    if (Array.isArray(data.weightLog)) mergeWeightLog(data.weightLog);
+                    if (data.intakeLog) mergeIntakeLog(data.intakeLog);
+                    if (data.bmrProfile) localStorage.setItem(BMR_KEY, JSON.stringify(data.bmrProfile));
+                    if (data.weightGoal) localStorage.setItem(WEIGHT_GOAL_KEY, data.weightGoal);
                     if (data.goal) localStorage.setItem(GOAL_KEY, data.goal);
                     if (data.weight) localStorage.setItem(WEIGHT_KEY, data.weight);
+                    if (data.goal || data.weight || data.weightGoal || data.weightLog) touchSettings();
                     updateUI();
                     showToast(`Zaimportowano ${incoming.length} wpisów ✅`);
                 } catch (err) {
@@ -2228,20 +3223,53 @@
             event.target.value = '';
         }
 
+        function csvCell(val) {
+            const str = String(val ?? '');
+            return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+        }
+
+        function parseCsvLine(line) {
+            const out = [];
+            let cur = '', inQ = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (inQ) {
+                    if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+                    else if (ch === '"') inQ = false;
+                    else cur += ch;
+                } else {
+                    if (ch === '"') inQ = true;
+                    else if (ch === ',') { out.push(cur); cur = ''; }
+                    else cur += ch;
+                }
+            }
+            out.push(cur);
+            return out;
+        }
+
+        // Stabilny identyfikator dla wiersza CSV bez kolumny id — ponowny import tego samego pliku nie tworzy duplikatów
+        function stableCsvId(key) {
+            let h = 5381;
+            for (let i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0;
+            return 1000000000 + h;
+        }
+
         function exportCSV() {
             const history = getHistory();
-            const headers = ['data', 'aktywnosc', 'kalorie', 'czas_min', 'dystans_km', 'tetno', 'waga_kg'];
+            const headers = ['id', 'data', 'aktywnosc', 'kalorie', 'czas_min', 'dystans_km', 'tetno', 'waga_kg', 'notatka'];
             const rows = history.map(e => [
+                e.id,
                 new Date(e.date).toISOString(),
                 e.activity || 'walk',
                 e.calories,
                 e.duration || '',
                 e.distance || '',
                 e.hr || '',
-                e.weight || ''
-            ].join(','));
+                e.weight || '',
+                e.note || ''
+            ].map(csvCell).join(','));
             const csv = [headers.join(','), ...rows].join('\n');
-            downloadFile(csv, `iron-mode-${new Date().toISOString().split('T')[0]}.csv`, 'text/csv');
+            downloadFile(csv, `iron-mode-${toInputDate(new Date())}.csv`, 'text/csv');
             showToast("CSV pobrany 📊");
         }
 
@@ -2252,25 +3280,34 @@
             reader.onload = (e) => {
                 try {
                     const lines = e.target.result.split(/\r?\n/).filter(l => l.trim());
-                    const header = lines.shift().split(',');
+                    const header = parseCsvLine(lines.shift());
                     const idx = (name) => header.indexOf(name);
-                    const incoming = lines.map((line, n) => {
-                        const c = line.split(',');
-                        const dateStr = c[idx('data')];
-                        return {
-                            id: Date.now() + n,
-                            date: new Date(dateStr).toISOString(),
-                            activity: c[idx('aktywnosc')] || 'walk',
-                            calories: parseInt(c[idx('kalorie')]) || 0,
-                            duration: parseFloat(c[idx('czas_min')]) || 0,
+                    if (idx('data') < 0 || idx('kalorie') < 0) throw new Error('Brak wymaganych kolumn');
+                    const incoming = lines.map((line) => {
+                        const c = parseCsvLine(line);
+                        const iso = new Date(c[idx('data')]).toISOString();
+                        const act = c[idx('aktywnosc')] || 'walk';
+                        const cal = parseInt(c[idx('kalorie')]) || 0;
+                        const dur = parseFloat(c[idx('czas_min')]) || 0;
+                        const rawId = idx('id') >= 0 ? parseInt(c[idx('id')]) : 0;
+                        const note = idx('notatka') >= 0 ? c[idx('notatka')].trim() : '';
+                        const entry = {
+                            id: rawId || stableCsvId(`${iso}|${act}|${cal}|${dur}`),
+                            date: iso,
+                            activity: act,
+                            calories: cal,
+                            duration: dur,
                             distance: parseFloat(c[idx('dystans_km')]) || 0,
                             hr: parseInt(c[idx('tetno')]) || 0,
-                            weight: parseFloat(c[idx('waga_kg')]) || 0
+                            weight: parseFloat(c[idx('waga_kg')]) || 0,
+                            updatedAt: 1 // istniejące lokalne edycje (updatedAt > 1) nie zostaną nadpisane przy re-imporcie
                         };
+                        if (note) entry.note = note;
+                        return entry;
                     });
-                    mergeHistory(incoming);
+                    const added = mergeHistory(incoming);
                     updateUI();
-                    showToast(`Zaimportowano ${incoming.length} wpisów z CSV ✅`);
+                    showToast(`CSV: dodano ${added} nowych wpisów (z ${incoming.length}) ✅`);
                 } catch (err) {
                     showToast("Błąd importu CSV ❌");
                 }
@@ -2279,29 +3316,22 @@
             event.target.value = '';
         }
 
-        // Scala nowe wpisy z istniejącymi, pomijając duplikaty po id
-        // Scala wpisy. tryb 'dedupe' (domyślny, dla chmury/sync): duplikat id = ten sam
-        // trening → pomiń. tryb 'import' (pliki): duplikat id = inny trening → nadaj nowe id.
-        function mergeHistory(incoming, mode = 'dedupe') {
-            const existing = getHistory();
-            const ids = new Set(existing.map(e => e.id));
-            const merged = [...existing];
+        // Scala wpisy po id. Przy konflikcie wygrywa wersja z nowszym updatedAt
+        // (dotyczy też nagrobków — usunięcie jest po prostu nowszą wersją wpisu).
+        function mergeHistory(incoming) {
+            const byId = new Map(loadAll().map(e => [e.id, e]));
+            let changed = 0;
             incoming.forEach(e => {
-                if (ids.has(e.id)) {
-                    if (mode === 'import') {
-                        // ten sam id, ale traktujemy jako osobny wpis z pliku
-                        e.id = Date.now() + Math.floor(Math.random() * 100000);
-                        ids.add(e.id);
-                        merged.push(e);
-                    }
-                    // tryb dedupe: pomijamy — rekord już istnieje
-                } else {
-                    if (!e.id) e.id = Date.now() + Math.floor(Math.random() * 100000);
-                    ids.add(e.id);
-                    merged.push(e);
+                if (!e || typeof e !== 'object') return;
+                if (e.id === undefined || e.id === null || e.id === 0) e = { ...e, id: newId() };
+                const cur = byId.get(e.id);
+                if (!cur || (e.updatedAt || 0) > (cur.updatedAt || 0)) {
+                    byId.set(e.id, e);
+                    changed++;
                 }
             });
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+            if (changed) saveAll([...byId.values()]);
+            return changed;
         }
 
         function downloadFile(content, filename, type) {
@@ -2315,8 +3345,7 @@
         }
 
         // ---- REKORDY OSOBISTE ----
-        function updateRecords() {
-            const history = getHistory();
+        function updateRecords(history = getHistory()) {
             const list = document.getElementById('records-list');
             if (!history.length) {
                 list.innerHTML = '<div style="color:var(--muted); font-size:13px; padding:8px 0;">Brak rekordów — dodaj pierwszy trening 💪</div>';
@@ -2333,30 +3362,586 @@
                 byAct[key].maxKcal = Math.max(byAct[key].maxKcal, e.calories || 0);
             });
 
-            list.innerHTML = Object.entries(byAct).map(([key, r]) => {
+            const actHtml = Object.entries(byAct).map(([key, r]) => {
                 const act = ACTIVITIES[key] || { icon: '🔥', name: key };
                 const pills = [];
                 if (r.maxDist > 0) pills.push(`<span class="breakdown-pill">🛣️ ${r.maxDist} km</span>`);
                 if (r.maxTime > 0) pills.push(`<span class="breakdown-pill">⏱️ ${r.maxTime} min</span>`);
                 if (r.maxKcal > 0) pills.push(`<span class="breakdown-pill">🔥 ${r.maxKcal} kcal</span>`);
                 return `
-                <div style="padding:10px 0; border-bottom:1px solid #222;">
+                <div style="padding:10px 0; border-bottom:1px solid var(--border);">
                     <div style="font-size:13px; font-weight:bold; margin-bottom:4px;">
-                        <span style="font-size:18px; margin-right:6px;">${act.icon}</span>${act.name}
+                        <span style="font-size:18px; margin-right:6px;">${act.icon}</span>${escapeHtml(act.name)}
                     </div>
                     <div>${pills.join('')}</div>
                 </div>`;
             }).join('');
+
+            // Rekordy siłowe (PR) z dziennika ćwiczeń
+            const lifts = new Map();
+            history.forEach(e => {
+                (e.exercises || []).forEach(ex => {
+                    const rawName = (ex.name || '').trim();
+                    if (!rawName) return;
+                    const key = rawName.toLowerCase();
+                    if (!lifts.has(key)) lifts.set(key, { name: rawName, maxW: 0, maxWReps: 0, max1RM: 0, maxVol: 0 });
+                    const rec = lifts.get(key);
+                    let sessionVol = 0;
+                    (ex.sets || []).forEach(st => {
+                        const w = +st.weight || 0, reps = +st.reps || 0;
+                        if (reps <= 0) return;
+                        sessionVol += w * reps;
+                        if (w > rec.maxW || (w === rec.maxW && reps > rec.maxWReps)) {
+                            rec.maxW = w;
+                            rec.maxWReps = reps;
+                        }
+                        // Wzór Epleya na 1RM (sensowny do ~12 powtórzeń)
+                        if (w > 0) {
+                            const est = reps === 1 ? w : Math.round(w * (1 + Math.min(reps, 12) / 30));
+                            if (est > rec.max1RM) rec.max1RM = est;
+                        }
+                    });
+                    if (sessionVol > rec.maxVol) rec.maxVol = Math.round(sessionVol);
+                });
+            });
+
+            let strengthHtml = '';
+            if (lifts.size) {
+                const rows = [...lifts.values()]
+                    .sort((a, b) => b.max1RM - a.max1RM || b.maxVol - a.maxVol)
+                    .map(r => {
+                        const pills = [];
+                        if (r.maxW > 0) pills.push(`<span class="breakdown-pill">🏋️ ${r.maxW} kg × ${r.maxWReps}</span>`);
+                        if (r.max1RM > 0) pills.push(`<span class="breakdown-pill">⚡ ~${r.max1RM} kg 1RM</span>`);
+                        if (r.maxVol > 0) pills.push(`<span class="breakdown-pill">📦 ${r.maxVol.toLocaleString('pl-PL')} kg</span>`);
+                        return `<div style="padding:8px 0; border-bottom:1px solid var(--border);">
+                            <div style="font-size:12px; font-weight:bold; margin-bottom:3px;">💪 ${escapeHtml(r.name)}</div>
+                            <div>${pills.join('')}</div>
+                        </div>`;
+                    }).join('');
+                strengthHtml = `<div style="margin-top:14px;">
+                    <div style="font-size:11px; color:var(--primary); text-transform:uppercase; font-weight:bold; letter-spacing:0.5px; margin-bottom:4px;">Rekordy siłowe (PR)</div>
+                    ${rows}
+                </div>`;
+            }
+
+            list.innerHTML = actHtml + strengthHtml;
         }
 
-        // ---- WYKRES TRENDU WAGI ----
-        // Waga jest zapisywana razem z treningiem (pole weight w wpisie)
+        // ---- PORÓWNANIE TYGODNI (Ostatnie 7 dni vs poprzednie 7 dni) ----
+        function updateWeekCompare(history = getHistory()) {
+            const box = document.getElementById('week-compare');
+            if (!box) return;
+            const nowEnd = endOfDay(new Date()).getTime();
+            const curStart = startOfDay(new Date(nowEnd - 6 * DAY_MS)).getTime();
+            const prevEnd = curStart - 1;
+            const prevStart = startOfDay(new Date(prevEnd - 6 * DAY_MS)).getTime();
+
+            const sumRange = (a, b) => {
+                const items = history.filter(e => { const t = new Date(e.date).getTime(); return t >= a && t <= b; });
+                return {
+                    kcal: items.reduce((s, e) => s + (e.calories || 0), 0),
+                    count: items.length,
+                    mins: Math.round(items.reduce((s, e) => s + (e.duration || 0), 0))
+                };
+            };
+            const cur = sumRange(curStart, nowEnd);
+            const prev = sumRange(prevStart, prevEnd);
+
+            const fmtDelta = (c, p, unit = '', asPct = false) => {
+                const diff = c - p;
+                if (diff === 0) return `<span class="cmp-delta">bez zmian</span>`;
+                const cls = diff > 0 ? 'up' : 'down';
+                const sign = diff > 0 ? '+' : '';
+                if (asPct && p > 0) {
+                    const pct = Math.round((diff / p) * 100);
+                    return `<span class="cmp-delta ${cls}">${sign}${pct}%</span>`;
+                }
+                return `<span class="cmp-delta ${cls}">${sign}${diff}${unit}</span>`;
+            };
+
+            box.innerHTML = `
+                <div class="cmp-box">
+                    <div class="cmp-val">${cur.kcal}</div>
+                    <div class="cmp-lbl">🔥 kcal</div>
+                    ${fmtDelta(cur.kcal, prev.kcal, ' kcal', true)}
+                </div>
+                <div class="cmp-box">
+                    <div class="cmp-val">${cur.count}</div>
+                    <div class="cmp-lbl">🏋️ treningi</div>
+                    ${fmtDelta(cur.count, prev.count)}
+                </div>
+                <div class="cmp-box">
+                    <div class="cmp-val">${cur.mins}</div>
+                    <div class="cmp-lbl">⏱️ minuty</div>
+                    ${fmtDelta(cur.mins, prev.mins, 'm')}
+                </div>`;
+        }
+
+        // ---- KALENDARZ AKTYWNOŚCI (HEATMAPA 16 TYGODNI) ----
+        function shiftHeatmap(dir) {
+            heatmapOffset = Math.max(0, heatmapOffset - dir);
+            updateHeatmap();
+        }
+
+        function selectHeatmapDay(dayKey) {
+            selectedHmDay = dayKey;
+            updateHeatmap();
+        }
+
+        function updateHeatmap(history = getHistory()) {
+            const grid = document.getElementById('hm-grid');
+            const monthsEl = document.getElementById('hm-months');
+            const periodEl = document.getElementById('hm-period');
+            const detailEl = document.getElementById('hm-detail');
+            const nextBtn = document.getElementById('hm-next');
+            if (!grid || !monthsEl) return;
+
+            if (nextBtn) nextBtn.disabled = heatmapOffset === 0;
+
+            // Grupuj treningi po lokalnej dacie YYYY-MM-DD
+            const byDay = new Map();
+            history.forEach(e => {
+                const key = toInputDate(new Date(e.date));
+                if (!byDay.has(key)) byDay.set(key, { kcal: 0, items: [] });
+                const rec = byDay.get(key);
+                rec.kcal += e.calories || 0;
+                rec.items.push(e);
+            });
+
+            // Koniec okna: niedziela bieżącego tygodnia cofnięta o heatmapOffset * 16 tygodni
+            const today = startOfDay(new Date());
+            const todayKey = toInputDate(today);
+            const dowMon = (today.getDay() + 6) % 7; // 0 = Pon, 6 = Ndz
+            const endSunday = new Date(today);
+            endSunday.setDate(today.getDate() + (6 - dowMon) - heatmapOffset * 16 * 7);
+
+            const startMonday = new Date(endSunday);
+            startMonday.setDate(endSunday.getDate() - (16 * 7 - 1));
+
+            if (periodEl) periodEl.innerText = `${fmtShort(startMonday)} – ${fmtShort(endSunday)}`;
+
+            // Nagłówki miesięcy nad kolumnami tygodni (16 kolumn)
+            const monthCells = ['<span></span>'];
+            let lastMonth = -1;
+            for (let w = 0; w < 16; w++) {
+                const d = new Date(startMonday);
+                d.setDate(startMonday.getDate() + w * 7);
+                const m = d.getMonth();
+                if (m !== lastMonth) {
+                    monthCells.push(`<span>${MONTHS_SHORT[m]}</span>`);
+                    lastMonth = m;
+                } else {
+                    monthCells.push('<span></span>');
+                }
+            }
+            monthsEl.innerHTML = monthCells.join('');
+
+            // 7 wierszy (Pon..Ndz) × (etykieta + 16 tygodni)
+            const rowLabels = ['Pon', '', 'Śr', '', 'Pt', '', 'Ndz'];
+            const cells = [];
+            for (let r = 0; r < 7; r++) {
+                cells.push(`<span class="hm-day-lbl">${rowLabels[r]}</span>`);
+                for (let w = 0; w < 16; w++) {
+                    const d = new Date(startMonday);
+                    d.setDate(startMonday.getDate() + w * 7 + r);
+                    const key = toInputDate(d);
+                    const isFuture = d > today;
+                    const rec = byDay.get(key);
+                    const kcal = rec ? rec.kcal : 0;
+                    let lvl = '';
+                    if (kcal >= 900) lvl = 'hm-l4';
+                    else if (kcal >= 600) lvl = 'hm-l3';
+                    else if (kcal >= 300) lvl = 'hm-l2';
+                    else if (kcal > 0) lvl = 'hm-l1';
+                    const sel = selectedHmDay === key ? 'sel' : '';
+                    const fut = isFuture ? 'future' : '';
+                    cells.push(`<div class="hm-cell ${lvl} ${sel} ${fut}" data-day="${key}"
+                        title="${key}: ${kcal} kcal" onclick="selectHeatmapDay('${key}')"></div>`);
+                }
+            }
+            grid.innerHTML = cells.join('');
+
+            if (detailEl) {
+                const targetKey = selectedHmDay || todayKey;
+                const rec = byDay.get(targetKey);
+                const dt = parseInputDate(targetKey);
+                const prefix = `${DAYS_SHORT[dt.getDay()]}, ${fmtFull(dt)}`;
+                if (rec && rec.items.length) {
+                    const names = rec.items.map(e => `${(ACTIVITIES[e.activity]?.icon || '🔥')} ${(ACTIVITIES[e.activity]?.name || 'Trening')}`).join(', ');
+                    detailEl.innerHTML = `<b>${prefix}:</b> ${rec.kcal} kcal · ${escapeHtml(names)}`;
+                } else {
+                    detailEl.innerHTML = `<b>${prefix}:</b> dzień regeneracji (0 kcal)`;
+                }
+            }
+        }
+
+        // ---- BILANS KALORII (BMR / TDEE - Wzór Mifflina-St Jeora) ----
+        const NEAT_LEVELS = {
+            sedentary: { factor: 1.2, label: 'Siedzący tryb / biuro (×1.2)' },
+            light: { factor: 1.35, label: 'Lekki ruch w ciągu dnia (×1.35)' },
+            active: { factor: 1.5, label: 'Aktywna praca fizyczna (×1.5)' }
+        };
+
+        function computeTdeeToday(history = getHistory()) {
+            const prof = getBmrProfile();
+            const age = +localStorage.getItem(AGE_KEY);
+            const latestLog = getWeightLog()[0];
+            const weight = latestLog ? latestLog.weight : (+localStorage.getItem(WEIGHT_KEY) || 0);
+            if (!prof || !prof.height || !age || !weight) return null;
+
+            // Mifflin-St Jeor: BMR = 10·masa + 6.25·wzrost − 5·wiek + (5 dla M / −161 dla K)
+            const s = prof.sex === 'F' ? -161 : 5;
+            const bmr = Math.round(10 * weight + 6.25 * prof.height - 5 * age + s);
+            const factor = NEAT_LEVELS[prof.neat]?.factor || 1.2;
+            const baseTdee = Math.round(bmr * factor);
+
+            const todayStr = new Date().toDateString();
+            const todays = history.filter(e => new Date(e.date).toDateString() === todayStr);
+            // Do TDEE dodajemy wyłącznie kalorie AKTYWNE (netto), bo spoczynek (1 MET) z czasu treningu jest już wliczony w 24-godzinne baseTdee
+            const workoutKcal = todays.reduce((sum, e) => sum + entryNetCalories(e), 0);
+            const workoutGrossKcal = todays.reduce((sum, e) => sum + (e.calories || 0), 0);
+
+            const totalTdee = baseTdee + workoutKcal;
+            const offset = Number.isFinite(+prof.targetOffset) ? +prof.targetOffset : -500;
+            const targetIntake = Math.max(1200, totalTdee + offset);
+            const todayKey = toInputDate(new Date());
+            const intakeRec = getIntakeLog()[todayKey];
+            const eaten = intakeRec && intakeRec.kcal > 0 ? Math.round(intakeRec.kcal) : null;
+
+            return { bmr, baseTdee, workoutKcal, workoutGrossKcal, totalTdee, offset, targetIntake, eaten, weight, age };
+        }
+
+        function updateBmrCard(history = getHistory()) {
+            const body = document.getElementById('bmr-body');
+            if (!body) return;
+            const res = computeTdeeToday(history);
+            if (!res) {
+                body.innerHTML = `
+                    <div style="font-size:12px; color:var(--muted); margin-bottom:10px;">
+                        Podaj wzrost, wiek i płeć, aby liczyć dzienne zapotrzebowanie (BMR + ruch + dzisiejsze treningi) oraz limit kalorii na redukcję lub masę.
+                    </div>
+                    <button class="btn-ghost" style="width:100%;" onclick="openBmrModal()">⚡ Skonfiguruj BMR / TDEE</button>`;
+                return;
+            }
+
+            const offSign = res.offset > 0 ? '+' : '';
+            const offLbl = res.offset === 0 ? 'utrzymanie' : `cel ${offSign}${res.offset} kcal`;
+            let intakeHtml = '';
+            if (res.eaten !== null) {
+                const pct = Math.min(100, Math.round((res.eaten / res.targetIntake) * 100));
+                const left = res.targetIntake - res.eaten;
+                const netBalance = res.eaten - res.totalTdee;
+                const netSign = netBalance > 0 ? '+' : '';
+                const leftTxt = left >= 0 ? `Zostało: <b>${left} kcal</b>` : `Przekroczono o <b>${-left} kcal</b>`;
+                intakeHtml = `
+                    <div class="goal-bar-bg" style="height:10px; margin:8px 0 6px;">
+                        <div class="goal-bar-fill" style="width:${pct}%;"></div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted);">
+                        <span>🍽️ ${res.eaten} / ${res.targetIntake} kcal · ${leftTxt}</span>
+                        <button class="goal-edit" onclick="promptTodayIntake()">zmień</button>
+                    </div>
+                    <div style="font-size:11px; color:var(--muted); margin-top:4px;">Bilans dnia (spożyte − TDEE): <b>${netSign}${netBalance} kcal</b></div>`;
+            } else {
+                intakeHtml = `<button class="btn-ghost" style="width:100%; padding:8px; font-size:12px;" onclick="promptTodayIntake()">🍽️ Wpisz dzisiejsze spożyte kalorie</button>`;
+            }
+
+            body.innerHTML = `
+                <div class="bmr-grid">
+                    <div class="bmr-stat"><div class="v">${res.bmr}</div><div class="k">BMR</div></div>
+                    <div class="bmr-stat" title="Kalorie aktywne (netto ponad spoczynek) — bez podwójnego liczenia BMR"><div class="v">+${res.workoutKcal}</div><div class="k">Aktywne dziś</div></div>
+                    <div class="bmr-stat"><div class="v" style="color:var(--primary);">${res.totalTdee}</div><div class="k">TDEE dziś</div></div>
+                </div>
+                <div class="bmr-target-row">
+                    <span>🎯 Limit spożycia dziś <span style="color:var(--muted);">(${offLbl})</span></span>
+                    <b style="font-size:15px; color:var(--primary);">${res.targetIntake} kcal</b>
+                </div>
+                ${intakeHtml}`;
+        }
+
+        function openBmrModal() {
+            const prof = getBmrProfile() || { sex: 'M', height: '', neat: 'sedentary', targetOffset: -500 };
+            const age = localStorage.getItem(AGE_KEY) || '';
+            const latestLog = getWeightLog()[0];
+            const weight = latestLog ? latestLog.weight : (localStorage.getItem(WEIGHT_KEY) || '');
+            const neatOpts = Object.entries(NEAT_LEVELS).map(([k, v]) =>
+                `<option value="${k}" ${k === (prof.neat || 'sedentary') ? 'selected' : ''}>${escapeHtml(v.label)}</option>`
+            ).join('');
+
+            document.getElementById('modal-root').innerHTML = `
+                <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+                    <div class="modal">
+                        <h3>⚡ Profil BMR / TDEE</h3>
+                        <div class="input-grid">
+                            <div>
+                                <label>Płeć</label>
+                                <select id="bmr-sex">
+                                    <option value="M" ${prof.sex !== 'F' ? 'selected' : ''}>Mężczyzna</option>
+                                    <option value="F" ${prof.sex === 'F' ? 'selected' : ''}>Kobieta</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label>🎂 Wiek (lat)</label>
+                                <input id="bmr-age" type="number" min="10" max="119" value="${escapeHtml(age)}" placeholder="np. 32">
+                            </div>
+                            <div>
+                                <label>📏 Wzrost (cm)</label>
+                                <input id="bmr-height" type="number" min="100" max="250" value="${escapeHtml(prof.height || '')}" placeholder="np. 180">
+                            </div>
+                            <div>
+                                <label>⚖️ Waga (kg)</label>
+                                <input id="bmr-weight" type="number" step="0.1" value="${escapeHtml(weight)}" placeholder="np. 88">
+                            </div>
+                        </div>
+                        <label>🚶 Ruch poza treningami (NEAT)</label>
+                        <select id="bmr-neat">${neatOpts}</select>
+                        <p style="font-size:11px; color:var(--muted); margin:-8px 0 12px;">Treningi zapisane w IRON MODE doliczają się automatycznie danego dnia — nie są liczone podwójnie.</p>
+
+                        <label>🎯 Cel bilansu dziennego (kcal, np. −500 redukcja, 0 utrzymanie, +300 masa)</label>
+                        <input id="bmr-offset" type="number" step="50" value="${Number.isFinite(+prof.targetOffset) ? +prof.targetOffset : -500}">
+
+                        <div class="modal-actions">
+                            <button class="btn-ghost" onclick="closeModal()">Anuluj</button>
+                            <button class="btn-main" style="flex:1;" onclick="saveBmrProfile()">Zapisz</button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function saveBmrProfile() {
+            const sex = document.getElementById('bmr-sex').value === 'F' ? 'F' : 'M';
+            const age = parseInt(document.getElementById('bmr-age').value);
+            const height = parseInt(document.getElementById('bmr-height').value);
+            const weight = parseFloat(document.getElementById('bmr-weight').value);
+            const neat = document.getElementById('bmr-neat').value;
+            const targetOffset = parseInt(document.getElementById('bmr-offset').value) || 0;
+
+            if (!age || age < 10 || age > 119) return showToast("Podaj prawidłowy wiek (10–119)");
+            if (!height || height < 100 || height > 250) return showToast("Podaj prawidłowy wzrost w cm (100–250)");
+            if (!weight || weight < LIMITS.weight.min || weight > LIMITS.weight.max) return showToast("Podaj prawidłową wagę");
+
+            localStorage.setItem(AGE_KEY, age);
+            localStorage.setItem(WEIGHT_KEY, +weight.toFixed(1));
+            const wInput = document.getElementById('weight');
+            if (wInput) wInput.value = +weight.toFixed(1);
+            localStorage.setItem(BMR_KEY, JSON.stringify({ sex, height, neat, targetOffset }));
+            touchSettings();
+            closeModal();
+            updateUI();
+            showToast("Profil BMR / TDEE zapisany ⚡");
+        }
+
+        async function promptTodayIntake() {
+            const todayKey = toInputDate(new Date());
+            const cur = getIntakeLog()[todayKey]?.kcal || '';
+            const val = await askText('🍽️ Spożyte dziś kalorie', 'Suma zjedzonych dziś kcal (puste = wyczyść)', cur, 'number');
+            if (val === null) return;
+            const map = getIntakeLog();
+            if (val.trim() === '') {
+                map[todayKey] = { kcal: 0, updatedAt: Date.now() };
+            } else {
+                const kcal = Math.round(parseFloat(val));
+                if (isNaN(kcal) || kcal < 0 || kcal > 20000) return showToast("Podaj liczbę kcal (0–20000)");
+                map[todayKey] = { kcal, updatedAt: Date.now() };
+            }
+            saveIntakeLog(map);
+            touchSettings();
+            updateUI();
+            showToast("Zapisano spożyte kalorie 🍽️");
+        }
+
+        // ---- DZIENNIK I WYKRES TRENDU WAGI ----
+        function openWeightModal() {
+            const cur = localStorage.getItem(WEIGHT_KEY) || '';
+            const today = toInputDate(new Date());
+            document.getElementById('modal-root').innerHTML = `
+                <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+                    <div class="modal">
+                        <h3>⚖️ Zapisz pomiar wagi</h3>
+                        <div class="input-grid">
+                            <div><label>📅 Data</label><input id="wl-date" type="date" value="${today}"></div>
+                            <div><label>⚖️ Waga (kg)</label><input id="wl-val" type="number" step="0.1" value="${escapeHtml(cur)}" placeholder="np. 85.4"></div>
+                        </div>
+                        <label>📝 Notatka <span style="color:var(--muted);">— opcjonalna</span></label>
+                        <input id="wl-note" type="text" maxlength="80" placeholder="np. rano na czczo">
+                        <div class="modal-actions">
+                            <button class="btn-ghost" onclick="closeModal()">Anuluj</button>
+                            <button class="btn-main" style="flex:1;" onclick="saveWeightEntry()">Zapisz</button>
+                        </div>
+                    </div>
+                </div>`;
+            const inp = document.getElementById('wl-val');
+            if (inp) { inp.focus(); inp.select(); }
+        }
+
+        function saveWeightEntry() {
+            const w = parseFloat(document.getElementById('wl-val').value);
+            const dateStr = document.getElementById('wl-date').value || toInputDate(new Date());
+            const note = (document.getElementById('wl-note').value || '').trim();
+            if (!w || w < LIMITS.weight.min || w > LIMITS.weight.max) {
+                return showToast(`Podaj wagę z zakresu ${LIMITS.weight.min}–${LIMITS.weight.max} kg`);
+            }
+            const d = parseInputDate(dateStr);
+            const now = new Date();
+            d.setHours(now.getHours(), now.getMinutes(), now.getSeconds());
+
+            const all = loadAllWeights();
+            const entry = { id: newId(), date: d.toISOString(), weight: +w.toFixed(1), updatedAt: Date.now() };
+            if (note) entry.note = note;
+            all.push(entry);
+            saveAllWeights(all);
+
+            // Zaktualizuj domyślną wagę do kolejnych treningów, jeśli to dzisiejszy/najnowszy pomiar
+            const latest = getWeightLog()[0];
+            if (!latest || entry.id === latest.id) {
+                localStorage.setItem(WEIGHT_KEY, entry.weight);
+                const wInput = document.getElementById('weight');
+                if (wInput) wInput.value = entry.weight;
+            }
+            touchSettings();
+            closeModal();
+            updateUI();
+            showToast(`Zapisano wagę: ${entry.weight} kg ⚖️`);
+        }
+
+        function deleteWeightEntry(id) {
+            const all = loadAllWeights();
+            const entry = all.find(e => e.id === id && !e.deleted);
+            if (!entry) return;
+            entry.deleted = true;
+            entry.updatedAt = Date.now();
+            saveAllWeights(all);
+            touchSettings();
+            updateUI();
+            showToast("Usunięto pomiar ⚖️", {
+                label: 'Cofnij',
+                onClick: () => {
+                    const list = loadAllWeights();
+                    const item = list.find(e => e.id === id);
+                    if (!item) return;
+                    delete item.deleted;
+                    item.updatedAt = Date.now();
+                    saveAllWeights(list);
+                    touchSettings();
+                    updateUI();
+                    showToast("Przywrócono pomiar ↩️");
+                }
+            });
+        }
+
+        async function editWeightGoal() {
+            const curVal = parseFloat(localStorage.getItem(WEIGHT_GOAL_KEY)) || '';
+            const val = await askText('🎯 Docelowa waga', 'Cel wagi w kg (puste = wyłącz cel)', curVal, 'number');
+            if (val === null) return;
+            if (val.trim() === '') {
+                localStorage.setItem(WEIGHT_GOAL_KEY, '0');
+            } else {
+                const num = parseFloat(val);
+                if (isNaN(num) || num < LIMITS.weight.min || num > LIMITS.weight.max) {
+                    return showToast(`Podaj wagę ${LIMITS.weight.min}–${LIMITS.weight.max} kg`);
+                }
+                localStorage.setItem(WEIGHT_GOAL_KEY, +num.toFixed(1));
+            }
+            touchSettings();
+            updateUI();
+            showToast("Cel wagi zapisany 🎯");
+        }
+
+        // Łączy osobny dziennik wagi z wagami zapisanymi przy treningach (1 punkt dziennie; dziennik ma pierwszeństwo)
+        function collectWeightSeries() {
+            const byDay = new Map();
+            getHistory().forEach(e => {
+                if (!e.weight) return;
+                const d = new Date(e.date);
+                const key = toInputDate(d);
+                if (!byDay.has(key)) byDay.set(key, { day: key, ts: startOfDay(d).getTime(), y: +e.weight, src: 'workout' });
+            });
+            getWeightLog().forEach(e => {
+                const d = new Date(e.date);
+                const key = toInputDate(d);
+                const prev = byDay.get(key);
+                if (!prev || prev.src === 'workout') {
+                    byDay.set(key, { day: key, ts: startOfDay(d).getTime(), y: +e.weight, src: 'log' });
+                }
+            });
+            return [...byDay.values()].sort((a, b) => a.ts - b.ts);
+        }
+
         function updateWeightChart() {
-            const history = getHistory().slice().reverse(); // chronologicznie
-            const points = history.filter(e => e.weight).map(e => ({
-                x: new Date(e.date).toLocaleDateString(),
-                y: e.weight
-            }));
+            const points = collectWeightSeries();
+            const goalVal = parseFloat(localStorage.getItem(WEIGHT_GOAL_KEY)) || 0;
+            const goalBtn = document.getElementById('weight-goal-btn');
+            if (goalBtn) goalBtn.innerText = goalVal ? `🎯 Cel: ${goalVal} kg` : '🎯 cel wagi';
+
+            // Lista ostatnich pomiarów z dziennika wagi
+            const log = getWeightLog();
+            const listEl = document.getElementById('weight-list');
+            if (listEl) {
+                listEl.innerHTML = log.length
+                    ? `<div style="font-size:11px; color:var(--muted); text-transform:uppercase; font-weight:bold; margin-bottom:4px;">Ostatnie pomiary</div>` +
+                      log.slice(0, 6).map(e => {
+                          const d = new Date(e.date);
+                          const noteTxt = e.note ? ` · <i>${escapeHtml(e.note)}</i>` : '';
+                          return `<div class="weight-row">
+                              <span><b>${e.weight} kg</b> <span style="color:var(--muted);">· ${d.toLocaleDateString()}${noteTxt}</span></span>
+                              <button class="del-btn" style="padding:2px 7px;" onclick="deleteWeightEntry(${e.id})" title="Usuń pomiar">✕</button>
+                          </div>`;
+                      }).join('')
+                    : `<div style="font-size:12px; color:var(--muted);">Dodaj poranny pomiar przyciskiem <b>+ Pomiar</b>, aby śledzić wagę również w dni bez treningu.</div>`;
+            }
+
+            // Podsumowanie i prognoza osiągnięcia celu (regresja liniowa z ostatnich ≤30 dni / min. 3 dni rozpiętości)
+            const forecastEl = document.getElementById('weight-forecast');
+            if (forecastEl) {
+                if (points.length >= 2) {
+                    const first = points[0], last = points[points.length - 1];
+                    const diffTotal = +(last.y - first.y).toFixed(1);
+                    const sign = diffTotal > 0 ? '+' : '';
+                    let txt = `Aktualnie: <b>${last.y} kg</b> (${sign}${diffTotal} kg od ${fmtFull(new Date(first.ts))})`;
+
+                    const cutoff = last.ts - 30 * DAY_MS;
+                    const recent = points.filter(p => p.ts >= cutoff);
+                    const sample = recent.length >= 2 ? recent : points.slice(-Math.min(10, points.length));
+                    const span = (sample[sample.length - 1].ts - sample[0].ts) / DAY_MS;
+                    if (span >= 3) {
+                        // Nachylenie metodą najmniejszych kwadratów (kg / dzień)
+                        const t0 = sample[0].ts;
+                        const xs = sample.map(p => (p.ts - t0) / DAY_MS);
+                        const ys = sample.map(p => p.y);
+                        const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+                        const my = ys.reduce((a, b) => a + b, 0) / ys.length;
+                        const num = xs.reduce((s, x, i) => s + (x - mx) * (ys[i] - my), 0);
+                        const den = xs.reduce((s, x) => s + (x - mx) ** 2, 0);
+                        const slopeDay = den > 0 ? num / den : 0;
+                        const perWeek = +(slopeDay * 7).toFixed(2);
+                        const wSign = perWeek > 0 ? '+' : '';
+                        txt += `<br>Tempo: <b>${wSign}${perWeek} kg/tydz.</b>`;
+
+                        if (goalVal) {
+                            const toGo = +(goalVal - last.y).toFixed(1);
+                            if (Math.abs(toGo) <= 0.2) {
+                                txt += ` · 🎉 <b>Cel osiągnięty!</b>`;
+                            } else if ((toGo < 0 && slopeDay < -0.01) || (toGo > 0 && slopeDay > 0.01)) {
+                                const daysLeft = Math.round(toGo / slopeDay);
+                                if (daysLeft > 0 && daysLeft < 1095) {
+                                    const eta = new Date(last.ts + daysLeft * DAY_MS);
+                                    txt += ` · prognoza celu: <b>~${fmtFull(eta)}</b> (${daysLeft} dni)`;
+                                }
+                            } else {
+                                txt += ` · do celu: <b>${toGo > 0 ? '+' : ''}${toGo} kg</b>`;
+                            }
+                        }
+                    } else if (goalVal) {
+                        const toGo = +(goalVal - last.y).toFixed(1);
+                        txt += ` · do celu: <b>${toGo > 0 ? '+' : ''}${toGo} kg</b> (dodaj pomiary z kilku dni, by zobaczyć prognozę)`;
+                    }
+                    forecastEl.innerHTML = txt;
+                    forecastEl.classList.remove('hidden');
+                } else {
+                    forecastEl.classList.add('hidden');
+                }
+            }
 
             const ctx = document.getElementById('weight-chart').getContext('2d');
             if (window.weightChart) window.weightChart.destroy();
@@ -2375,32 +3960,46 @@
                 return +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(1);
             });
 
+            const cs = getComputedStyle(document.body);
             const grid = document.body.classList.contains('light') ? '#e5e5e5' : '#222';
-            const tick = '#777';
-            const accent = getComputedStyle(document.body).getPropertyValue('--primary').trim() || '#ff4500';
+            const tick = cs.getPropertyValue('--muted').trim() || '#777';
+            const accent = cs.getPropertyValue('--primary').trim() || '#ff4500';
+
+            const datasets = [
+                {
+                    label: 'Waga',
+                    data: raw,
+                    borderColor: 'rgba(255,170,0,0.4)',
+                    backgroundColor: 'rgba(255,170,0,0.08)',
+                    fill: true, tension: 0.3,
+                    pointBackgroundColor: accent, pointRadius: 3
+                },
+                {
+                    label: 'Średnia (7)',
+                    data: smoothed,
+                    borderColor: '#ffaa00',
+                    borderWidth: 2.5,
+                    fill: false, tension: 0.4,
+                    pointRadius: 0
+                }
+            ];
+            if (goalVal) {
+                datasets.push({
+                    label: `Cel (${goalVal} kg)`,
+                    data: points.map(() => goalVal),
+                    borderColor: accent,
+                    borderWidth: 1.5,
+                    borderDash: [5, 5],
+                    fill: false,
+                    pointRadius: 0
+                });
+            }
 
             window.weightChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: points.map(p => p.x),
-                    datasets: [
-                        {
-                            label: 'Waga',
-                            data: raw,
-                            borderColor: 'rgba(255,170,0,0.4)',
-                            backgroundColor: 'rgba(255,170,0,0.08)',
-                            fill: true, tension: 0.3,
-                            pointBackgroundColor: accent, pointRadius: 3
-                        },
-                        {
-                            label: 'Średnia (7)',
-                            data: smoothed,
-                            borderColor: '#ffaa00',
-                            borderWidth: 2.5,
-                            fill: false, tension: 0.4,
-                            pointRadius: 0
-                        }
-                    ]
+                    labels: points.map(p => fmtShort(new Date(p.ts))),
+                    datasets
                 },
                 options: {
                     responsive: true,
@@ -2458,7 +4057,7 @@
 ${trkpts}    </trkseg>
   </trk>
 </gpx>`;
-            downloadFile(gpx, `iron-${entry.activity}-${start.toISOString().split('T')[0]}.gpx`, 'application/gpx+xml');
+            downloadFile(gpx, `iron-${entry.activity}-${toInputDate(start)}.gpx`, 'application/gpx+xml');
             showToast("GPX pobrany 🛰️");
         }
 
@@ -2500,7 +4099,7 @@ ${trackHr}          </Trackpoint>
     </Activity>
   </Activities>
 </TrainingCenterDatabase>`;
-            downloadFile(tcx, `iron-${entry.activity}-${start.toISOString().split('T')[0]}.tcx`, 'application/vnd.garmin.tcx+xml');
+            downloadFile(tcx, `iron-${entry.activity}-${toInputDate(start)}.tcx`, 'application/vnd.garmin.tcx+xml');
             showToast("TCX pobrany 🛰️");
         }
 
@@ -2542,6 +4141,10 @@ ${trackHr}          </Trackpoint>
                 const data = {
                     exportedAt: new Date().toISOString(),
                     weight: localStorage.getItem(WEIGHT_KEY),
+                    weightGoal: localStorage.getItem(WEIGHT_GOAL_KEY),
+                    weightLog: getWeightLog(),
+                    bmrProfile: getBmrProfile(),
+                    intakeLog: getIntakeLog(),
                     goal: getGoal(),
                     history: getHistory()
                 };
@@ -2558,7 +4161,7 @@ ${trackHr}          </Trackpoint>
         function setAutoSaveStatus(on) {
             const btn = document.getElementById('autosave-status');
             btn.innerText = on ? '🟢 Aktywny' : '⚪ Niepołączony';
-            btn.style.color = on ? '#7cff00' : '#aaa';
+            btn.style.color = on ? '#00c853' : 'var(--muted)';
         }
 
         // ---- ODZNAKI ----
@@ -2573,14 +4176,13 @@ ${trackHr}          </Trackpoint>
             { id: 'allacts', icon: '🌟', name: 'Wszystkie typy', test: h => new Set(h.map(e => e.activity)).size >= 6 },
             { id: 'workouts50', icon: '🎯', name: '50 treningów', test: h => h.length >= 50 },
             { id: 'longrun', icon: '⏰', name: '2h+ trening', test: h => h.some(e => (e.duration || 0) >= 120) },
-            { id: 'earlybird', icon: '🌅', name: 'Trening <7:00', test: h => h.some(e => new Date(e.date).getHours() < 7 && new Date(e.date).getHours() > 0) },
-            { id: 'week5k', icon: '🚀', name: '5k kcal/tydzień', test: () => weekTotal() >= 5000 }
+            { id: 'earlybird', icon: '🌅', name: 'Trening <7:00', test: h => h.some(e => { const hr = new Date(e.date).getHours(); return hr >= 4 && hr < 7; }) },
+            { id: 'week5k', icon: '🚀', name: '5k kcal/tydzień', test: h => weekTotal(h) >= 5000 }
         ];
 
         function totalDistance(h) { return h.reduce((s, e) => s + (e.distance || 0), 0); }
 
-        function updateBadges() {
-            const history = getHistory();
+        function updateBadges(history = getHistory()) {
             const grid = document.getElementById('badges-grid');
             grid.innerHTML = BADGES.map(b => {
                 const earned = b.test(history);
@@ -2596,10 +4198,9 @@ ${trackHr}          </Trackpoint>
             return JSON.parse(localStorage.getItem(TEMPLATES_KEY)) || [];
         }
 
-        function renderTemplates() {
+        function renderTemplates(history = getHistory()) {
             const area = document.getElementById('templates-area');
             const templates = getTemplates();
-            const history = getHistory();
 
             let html = '';
             const chips = [];
@@ -2612,7 +4213,7 @@ ${trackHr}          </Trackpoint>
             templates.forEach((tpl, i) => {
                 const act = ACTIVITIES[tpl.activity] || { icon: '🔥' };
                 chips.push(`<div class="template-chip" onclick="applyTemplate(${i})">
-                    ${act.icon} ${tpl.name}
+                    ${act.icon} ${escapeHtml(tpl.name)}
                     <span class="tpl-del" onclick="event.stopPropagation(); deleteTemplate(${i})">×</span>
                 </div>`);
             });
@@ -2631,8 +4232,11 @@ ${trackHr}          </Trackpoint>
             const name = await askText('⭐ Nowy szablon', 'Nazwa szablonu', defName);
             if (!name) return;
             const templates = getTemplates();
-            templates.push({ name, activity: v.activity, t: v.t, hr: v.hr, speed: v.speed, incline: v.incline, intensity: v.intensity });
+            const tplObj = { name, activity: v.activity, t: v.t, hr: v.hr, speed: v.speed, incline: v.incline, intensity: v.intensity, rails: v.rails };
+            if (v.exercises?.length) tplObj.exercises = v.exercises;
+            templates.push(tplObj);
             localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+            touchSettings();
             renderTemplates();
             showToast("Szablon zapisany ⭐");
         }
@@ -2642,11 +4246,12 @@ ${trackHr}          </Trackpoint>
             if (!tpl) return;
             const w = +document.getElementById('weight').value || +localStorage.getItem(WEIGHT_KEY) || 70;
             const r = computeWorkout({ ...tpl, w });
-            saveEntry({ ...tpl, w, ...r, date: document.getElementById('workout-date').value || new Date().toISOString().split('T')[0] });
-            showAddResult();
-            animateValue("calories", 0, r.total, 800);
-            document.getElementById('zone').innerText = getHRZone(tpl.hr);
-            document.getElementById('epoc').innerText = `Afterburn: +${r.epoc} kcal`;
+            saveEntry({
+                ...tpl, w, ...r,
+                date: document.getElementById('workout-date').value || toInputDate(new Date()),
+                clock: document.getElementById('workout-clock').value
+            });
+            showWorkoutResultCard(r, tpl.hr);
             showToast(`${ACTIVITIES[tpl.activity].icon} +${r.total} kcal z szablonu!`);
         }
 
@@ -2654,6 +4259,7 @@ ${trackHr}          </Trackpoint>
             const templates = getTemplates();
             templates.splice(i, 1);
             localStorage.setItem(TEMPLATES_KEY, JSON.stringify(templates));
+            touchSettings();
             renderTemplates();
         }
 
@@ -2661,14 +4267,14 @@ ${trackHr}          </Trackpoint>
             const last = getHistory()[0]; // posortowane od najnowszych
             if (!last) return;
             const w = +document.getElementById('weight').value || last.weight || 70;
+            const net = entryNetCalories(last);
             saveEntry({
                 activity: last.activity, w, t: last.duration, hr: last.hr,
-                total: last.calories, distance: last.distance, date: new Date().toISOString().split('T')[0]
+                total: last.calories, net, epoc: last.epoc, distance: last.distance,
+                speed: last.speed, incline: last.incline, intensity: last.intensity, rails: last.rails,
+                exercises: last.exercises, date: toInputDate(new Date())
             });
-            showAddResult();
-            animateValue("calories", 0, last.calories, 800);
-            document.getElementById('zone').innerText = getHRZone(last.hr);
-            document.getElementById('epoc').innerText = 'Kopia ostatniego treningu';
+            showWorkoutResultCard({ total: last.calories, net, epoc: last.epoc || 0 }, last.hr);
             showToast(`🔁 Powtórzono: +${last.calories} kcal`);
         }
 
@@ -2695,9 +4301,12 @@ ${trackHr}          </Trackpoint>
                             ${accents.map(([n, c]) => `<div class="accent-dot ${accent === n ? 'sel' : ''}" style="background:${c}" onclick="setAccent('${n}', this)"></div>`).join('')}
                         </div>
 
-                        <label>🎂 Wiek (dla stref tętna)</label>
+                        <label>🎂 Wiek (dla stref tętna i BMR)</label>
                         <input id="set-age" type="number" value="${age}" placeholder="np. 30" onchange="saveAge(this.value)">
-                        <p style="font-size:12px; color:var(--muted); margin-top:-8px;">Strefy liczone z HRmax = 220 − wiek. Puste = wartości domyślne.</p>
+                        <p style="font-size:12px; color:var(--muted); margin-top:-8px;">5 stref tętna wg wzoru Tanaki: HRmax = 208 − 0.7 × wiek.</p>
+
+                        <label>⚡ Zapotrzebowanie kaloryczne</label>
+                        <button class="btn-ghost" style="width:100%; margin-bottom:14px;" onclick="openBmrModal()">⚖️ Konfiguruj profil BMR / TDEE</button>
 
                         <label>🎁 Udostępnij</label>
                         <button class="btn-ghost" style="width:100%; margin-bottom:10px;" onclick="exportCard()">📸 Pobierz kartę osiągnięć (PNG)</button>
@@ -2729,6 +4338,7 @@ ${trackHr}          </Trackpoint>
         function saveAge(val) {
             if (val && +val > 0 && +val < 120) localStorage.setItem(AGE_KEY, +val);
             else localStorage.removeItem(AGE_KEY);
+            touchSettings();
         }
 
         // ---- KARTA OSIĄGNIĘĆ (PNG przez Canvas) ----
@@ -2790,7 +4400,7 @@ ${trackHr}          </Trackpoint>
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `iron-mode-karta-${new Date().toISOString().split('T')[0]}.png`;
+                a.download = `iron-mode-karta-${toInputDate(new Date())}.png`;
                 a.click();
                 URL.revokeObjectURL(url);
                 showToast("Karta osiągnięć pobrana 📸");
@@ -2890,6 +4500,8 @@ ${trackHr}          </Trackpoint>
             const { data, error } = await sb.auth.signInWithPassword({ email, password });
             if (error) return showToast("Błąd logowania: " + error.message);
             cloudUser = data.user;
+            // Nowe logowanie (być może inne konto) — pierwszy push ma wysłać wszystko
+            localStorage.removeItem(PUSH_KEY);
             showLoggedIn();
             showToast("Zalogowano ☁️");
             await cloudPull(true);
@@ -2899,6 +4511,7 @@ ${trackHr}          </Trackpoint>
             if (!sb) return;
             await sb.auth.signOut();
             cloudUser = null;
+            localStorage.removeItem(PUSH_KEY);
             showLoggedOut();
             showToast("Wylogowano");
         }
@@ -2908,68 +4521,138 @@ ${trackHr}          </Trackpoint>
             if (el) el.innerText = msg;
         }
 
-        // Wyślij lokalną historię do chmury (scala: chmura + lokalne, bez duplikatów)
-        async function cloudPush() {
-            if (!sb || !cloudUser) return showToast("Najpierw się zaloguj");
-            setCloudStatus("Wysyłanie...");
-            const history = getHistory();
+        // ---- Model synchronizacji ----
+        // • Każdy wpis ma updatedAt (ms). Przy scalaniu wygrywa nowsza wersja (last-write-wins),
+        //   więc edycje rozchodzą się na wszystkie urządzenia.
+        // • Usunięcie = „nagrobek" ({..., deleted:true}) zamiast kasowania wiersza — dzięki temu
+        //   inne urządzenie, które wciąż ma wpis lokalnie, nie wskrzesi go przy kolejnym wysyłaniu.
+        // • Wysyłamy tylko wpisy zmienione od ostatniego udanego wysłania (PUSH_KEY).
+        // • Ustawienia trzymamy w osobnej tabeli `settings` (klucz = user_id).
+        let settingsTableMissing = false;
+        let cloudPushing = false;
 
-            // Napraw brakujące/niepoprawne ID (starsze wpisy) — kolumna "id" nie może być NULL,
-            // a id=0 jest zarezerwowane dla wiersza z ustawieniami.
-            let repaired = false;
-            history.forEach(e => {
-                if (e.id === undefined || e.id === null || e.id === 0) {
-                    e.id = Date.now() + Math.floor(Math.random() * 100000);
-                    repaired = true;
-                }
-            });
-            if (repaired) localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-
-            // Zapisujemy każdy trening jako osobny wiersz (id = id treningu)
-            const rows = history
-                .filter(e => e.id !== undefined && e.id !== null && e.id !== 0)
-                .map(e => ({ id: e.id, user_id: cloudUser.id, data: e, updated_at: new Date().toISOString() }));
-
-            if (rows.length) {
-                const { error } = await sb.from('workouts').upsert(rows, { onConflict: 'id' });
-                if (error) { setCloudStatus("Błąd: " + error.message); setCloudDot('err'); return; }
-            }
-
-            // Wyślij też ustawienia (waga, cel) jako specjalny wiersz
-            const { error: setErr } = await sb.from('workouts').upsert([{
-                id: 0, user_id: cloudUser.id,
-                data: { _settings: true, weight: localStorage.getItem(WEIGHT_KEY), goal: getGoal() },
-                updated_at: new Date().toISOString()
-            }], { onConflict: 'id' });
-            if (setErr) { setCloudStatus("Błąd: " + setErr.message); setCloudDot('err'); return; }
-
-            setCloudDot('on');
-            setCloudStatus(`✅ Wysłano ${rows.length} treningów (${new Date().toLocaleTimeString()})`);
-            showToast("Wysłano do chmury ⬆️");
+        function isMissingTable(error) {
+            return error && (error.code === '42P01' || error.code === 'PGRST205' ||
+                /does not exist|could not find the table/i.test(error.message || ''));
         }
 
-        // Pobierz z chmury i scal z lokalnymi danymi
+        // Wylicza unikalny ujemny identyfikator bigint z UUID użytkownika — dzięki temu
+        // ustawienia mogą być bezpiecznie zapisane w istniejącej tabeli `workouts` (bez kolizji
+        // między użytkownikami i bez wymogu ręcznego tworzenia tabeli `settings` w Supabase).
+        function settingsRowId(uid) {
+            let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+            for (let i = 0; i < uid.length; i++) {
+                const ch = uid.charCodeAt(i);
+                h1 = Math.imul(h1 ^ ch, 2654435761);
+                h2 = Math.imul(h2 ^ ch, 1597334677);
+            }
+            h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+            h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+            return -(4294967296 * (2097151 & h2) + (h1 >>> 0) || 1);
+        }
+
+        // Wyślij zmienione wpisy (i ustawienia) do chmury
+        async function cloudPush(manual) {
+            if (!sb || !cloudUser) { if (manual) showToast("Najpierw się zaloguj"); return; }
+            if (cloudPushing) { cloudAutoPush(); return; } // trwa wysyłanie — spróbuj ponownie za chwilę
+            cloudPushing = true;
+            try {
+                if (manual) setCloudStatus("Wysyłanie...");
+                // Ręczne wysłanie = pełna synchronizacja; automatyczne = tylko zmiany
+                const since = manual ? 0 : (+localStorage.getItem(PUSH_KEY) || 0);
+                const startedAt = Date.now();
+
+                const changed = loadAll().filter(e => !since || (e.updatedAt || 0) > since);
+                const rows = changed.map(e => ({
+                    id: e.id, user_id: cloudUser.id, data: e, updated_at: new Date().toISOString()
+                }));
+
+                // Paczkami, żeby nie przekroczyć limitu rozmiaru żądania
+                for (let i = 0; i < rows.length; i += 500) {
+                    const { error } = await sb.from('workouts').upsert(rows.slice(i, i + 500), { onConflict: 'id' });
+                    if (error) { setCloudStatus("Błąd: " + error.message); setCloudDot('err'); return; }
+                }
+
+                const settingsTs = +localStorage.getItem(SETTINGS_TS_KEY) || 0;
+                if (!since || settingsTs > since) await pushSettings();
+
+                // -1 ms: wpis zmieniony dokładnie w chwili startu też zostanie wysłany następnym razem
+                localStorage.setItem(PUSH_KEY, startedAt - 1);
+                setCloudDot('on');
+                if (rows.length || manual) {
+                    setCloudStatus(`✅ Wysłano ${rows.length} zmian (${new Date().toLocaleTimeString()})`);
+                }
+                if (manual) showToast("Wysłano do chmury ⬆️");
+            } finally {
+                cloudPushing = false;
+            }
+        }
+
+        async function pushSettingsFallback() {
+            const payload = { _settings: true, ...collectSettings() };
+            const { error } = await sb.from('workouts').upsert([{
+                id: settingsRowId(cloudUser.id),
+                user_id: cloudUser.id,
+                data: payload,
+                updated_at: new Date().toISOString()
+            }], { onConflict: 'id' });
+            if (error) console.warn('Fallback settings push failed:', error);
+        }
+
+        async function pushSettings() {
+            if (settingsTableMissing) return pushSettingsFallback();
+            const { error } = await sb.from('settings').upsert([{
+                user_id: cloudUser.id, data: collectSettings(), updated_at: new Date().toISOString()
+            }], { onConflict: 'user_id' });
+            if (isMissingTable(error)) {
+                settingsTableMissing = true;
+                return pushSettingsFallback();
+            } else if (error) {
+                console.warn('Settings push failed:', error);
+            }
+        }
+
+        function mergeRemoteSettingsObj(remote) {
+            if (!remote) return;
+            const localTs = +localStorage.getItem(SETTINGS_TS_KEY) || 0;
+            if ((remote.updatedAt || 0) > localTs) applySettings(remote, false);
+            else applySettings(remote, true);
+        }
+
+        async function pullSettings(fallbackSettings) {
+            if (!settingsTableMissing) {
+                const { data, error } = await sb.from('settings').select('data').eq('user_id', cloudUser.id).maybeSingle();
+                if (isMissingTable(error)) {
+                    settingsTableMissing = true;
+                } else if (!error && data?.data) {
+                    mergeRemoteSettingsObj(data.data);
+                    return;
+                }
+            }
+            if (fallbackSettings) mergeRemoteSettingsObj(fallbackSettings);
+        }
+
+        // Pobierz z chmury i scal z lokalnymi danymi (nowsza wersja wygrywa)
+        let lastPullAt = 0;
         async function cloudPull(silent) {
             if (!sb || !cloudUser) { if (!silent) showToast("Najpierw się zaloguj"); return; }
+            lastPullAt = Date.now();
             if (!silent) setCloudStatus("Pobieranie...");
             const { data, error } = await sb.from('workouts').select('id, data');
             if (error) { setCloudStatus("Błąd: " + error.message); setCloudDot('err'); return; }
 
-            const incoming = [];
-            data.forEach(row => {
-                if (row.id === 0 && row.data?._settings) {
-                    // Ustawienia
-                    if (row.data.weight) localStorage.setItem(WEIGHT_KEY, row.data.weight);
-                    if (row.data.goal) localStorage.setItem(GOAL_KEY, row.data.goal);
-                } else if (row.data) {
-                    incoming.push(row.data);
-                }
-            });
+            const mySettingsId = settingsRowId(cloudUser.id);
+            const fallbackRow = data.find(r => r.id === mySettingsId && r.data?._settings)
+                || data.find(r => r.id === 0 && r.data?._settings);
 
+            const incoming = data.filter(row => row.id > 0 && row.data && !row.data._settings).map(row => row.data);
             mergeHistory(incoming);
+            await pullSettings(fallbackRow?.data || null);
+
             updateUI();
             setCloudDot('on');
-            setCloudStatus(`✅ Zsynchronizowano ${incoming.length} treningów (${new Date().toLocaleTimeString()})`);
+            const active = incoming.filter(e => !e.deleted).length;
+            setCloudStatus(`✅ Zsynchronizowano ${active} treningów (${new Date().toLocaleTimeString()})`);
             if (!silent) showToast("Pobrano z chmury ⬇️");
         }
 
@@ -2979,8 +4662,15 @@ ${trackHr}          </Trackpoint>
             if (!sb || !cloudUser) return;
             clearTimeout(cloudPushTimer);
             // Debounce 2s — by nie wysyłać przy każdej mikro-zmianie
-            cloudPushTimer = setTimeout(() => cloudPush(), 2000);
+            cloudPushTimer = setTimeout(() => cloudPush(false), 2000);
         }
+
+        // Po powrocie do aplikacji (np. przełączenie z laptopa na telefon) pobierz świeże dane
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && sb && cloudUser && Date.now() - lastPullAt > 30000) {
+                cloudPull(true);
+            }
+        });
 
         // ---- POMOCNICZE ----
         function animateValue(id, start, end, duration) {
@@ -2995,13 +4685,29 @@ ${trackHr}          </Trackpoint>
             window.requestAnimationFrame(step);
         }
 
-        let toastTimer;
-        function showToast(msg) {
+        let toastTimer, toastActionFn = null;
+        function runToastAction() {
+            const fn = toastActionFn;
+            toastActionFn = null;
+            clearTimeout(toastTimer);
+            document.getElementById('toast').classList.remove('show');
+            if (fn) fn();
+        }
+
+        function showToast(msg, action = null) {
             const t = document.getElementById('toast');
-            t.innerText = msg;
+            toastActionFn = action ? action.onClick : null;
+            if (action) {
+                t.innerHTML = `${escapeHtml(msg)}<button class="toast-action" onclick="runToastAction()">${escapeHtml(action.label)}</button>`;
+            } else {
+                t.innerText = msg;
+            }
             t.classList.add('show');
             clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+            toastTimer = setTimeout(() => {
+                toastActionFn = null;
+                t.classList.remove('show');
+            }, action ? (action.duration || 5000) : 2200);
         }
     </script>
 </body>
